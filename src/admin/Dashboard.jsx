@@ -10,16 +10,16 @@ export default function Dashboard() {
   const { orders } = useAllOrders()
   const m = useMemo(() => {
     if (!orders) return null
-    const valid = orders.filter((o) => o.status !== 'cancelled')
+    const valid = orders.filter((o) => o.status !== 'cancelled' && o.payment_status !== 'pending')
     const today = ymd(new Date())
     const month = today.slice(0, 7)
     const tOrders = valid.filter((o) => ymd(o.created_at) === today)
     const mOrders = valid.filter((o) => ymd(o.created_at).startsWith(month))
     const sum = (l) => l.reduce((a, o) => a + Number(o.total), 0)
     return {
-      total: sum(valid.filter((o) => o.status === 'delivered')), totalAll: sum(valid),
+      total: sum(valid.filter((o) => o.payment_status === 'paid')), totalAll: sum(valid),
       today: tOrders.length, todaySum: sum(tOrders), month: mOrders.length, monthSum: sum(mOrders),
-      pending: orders.filter((o) => o.status === 'pending').length,
+      pending: orders.filter((o) => o.status === 'confirmed' || (o.status === 'pending' && o.payment_status !== 'pending')).length,
     }
   }, [orders])
   const low = products.filter((p) => p.active && p.stock <= 3).sort((a, b) => a.stock - b.stock)
@@ -28,10 +28,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat t="Ventas totales (no canceladas)" v={money(m.totalAll)} s={`Entregadas: ${money(m.total)}`} />
+        <Stat t="Ventas totales" v={money(m.totalAll)} s={`Cobrado online: ${money(m.total)}`} />
         <Stat t="Pedidos de hoy" v={m.today} s={money(m.todaySum)} />
         <Stat t="Pedidos del mes" v={m.month} s={money(m.monthSum)} />
-        <Stat t="Pendientes" v={m.pending} s="Requieren atención" />
+        <Stat t="Para preparar" v={m.pending} s="Pagados o reservados" />
       </div>
       <div className="card p-5">
         <h3 className="mb-3 font-bold text-white">Productos con stock bajo (≤ 3)</h3>

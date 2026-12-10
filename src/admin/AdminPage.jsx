@@ -15,7 +15,7 @@ const TABS = [
   { id: 'orders', label: 'Pedidos', C: Orders },
   { id: 'products', label: 'Productos', C: Products },
   { id: 'categories', label: 'Categorías', owner: true, C: Categories },
-  { id: 'appearance', label: 'Apariencia y pagos', owner: true, C: Appearance },
+  { id: 'appearance', label: 'Apariencia y envíos', owner: true, C: Appearance },
   { id: 'photos', label: 'Fotos del local', owner: true, C: Photos },
   { id: 'team', label: 'Equipo', owner: true, C: Team },
 ]

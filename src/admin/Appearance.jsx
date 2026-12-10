@@ -56,12 +56,24 @@ export default function Appearance() {
         <ImgField field="logo_url" label="Logo" hint="PNG con fondo transparente recomendado. Si no hay logo se usa el logotipo tipográfico." />
         <ImgField field="banner_url" label="Banner promocional (portada)" hint="Imagen horizontal o cuadrada. Si no hay, se muestra un mosaico de productos." />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); update({ banner_title: f.banner_title, banner_subtitle: f.banner_subtitle, bank_info: f.bank_info, mercadopago_link: f.mercadopago_link }) }} className="card space-y-4 p-5">
-        <div><label className="label">Título de portada</label><input className="input" value={f.banner_title || ''} onChange={(e) => setF({ ...f, banner_title: e.target.value })} /></div>
-        <div><label className="label">Subtítulo de portada</label><textarea className="input" value={f.banner_subtitle || ''} onChange={(e) => setF({ ...f, banner_subtitle: e.target.value })} /></div>
-        <div><label className="label">Datos bancarios para transferencias</label><textarea className="input min-h-[110px]" placeholder={'Banco: BROU\nCuenta: 000000000-00000\nTitular: ...'} value={f.bank_info || ''} onChange={(e) => setF({ ...f, bank_info: e.target.value })} /></div>
-        <div><label className="label">Link de pago Mercado Pago (opcional)</label><input className="input" type="url" placeholder="https://mpago.la/..." value={f.mercadopago_link || ''} onChange={(e) => setF({ ...f, mercadopago_link: e.target.value })} /></div>
-        <button className="btn-primary">Guardar cambios</button>
+      <form onSubmit={(e) => { e.preventDefault(); update({ banner_title: f.banner_title, banner_subtitle: f.banner_subtitle }) }} className="card space-y-4 p-5">
+        <h3 className="font-bold text-white">Textos de portada</h3>
+        <div><label className="label">Título</label><input className="input" value={f.banner_title || ''} onChange={(e) => setF({ ...f, banner_title: e.target.value })} /></div>
+        <div><label className="label">Subtítulo</label><textarea className="input" value={f.banner_subtitle || ''} onChange={(e) => setF({ ...f, banner_subtitle: e.target.value })} /></div>
+        <button className="btn-primary">Guardar textos</button>
+      </form>
+      <form onSubmit={(e) => { e.preventDefault(); update({ shipping_local_cost: Number(f.shipping_local_cost) || 0, shipping_interior_cost: Number(f.shipping_interior_cost) || 0, cash_on_pickup: !!f.cash_on_pickup }, 'Envíos y pagos guardados') }} className="card space-y-4 p-5">
+        <h3 className="font-bold text-white">Envíos y pagos</h3>
+        <p className="text-sm text-muted">Los pagos online se cobran con Mercado Pago (tarjetas de crédito, débito y saldo MP). El costo de envío se suma automáticamente al total. Poné 0 para envío gratis.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className="label">Envío en Paso de los Toros ($U)</label><input type="number" min="0" className="input" value={f.shipping_local_cost ?? 0} onChange={(e) => setF({ ...f, shipping_local_cost: e.target.value })} /></div>
+          <div><label className="label">Envío al interior del país ($U)</label><input type="number" min="0" className="input" value={f.shipping_interior_cost ?? 0} onChange={(e) => setF({ ...f, shipping_interior_cost: e.target.value })} /></div>
+        </div>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" className="h-4 w-4" checked={!!f.cash_on_pickup} onChange={(e) => setF({ ...f, cash_on_pickup: e.target.checked })} />
+          Permitir también "Efectivo al retirar en el local" (reserva sin pago online)
+        </label>
+        <button className="btn-primary">Guardar envíos y pagos</button>
       </form>
     </div>
   )

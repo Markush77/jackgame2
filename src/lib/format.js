@@ -9,7 +9,18 @@ export const STATUS = {
   cancelled: { label: 'Cancelado', cls: 'bg-red-500/15 text-red-300 border-red-500/40' },
 }
 export const DELIVERY = { pickup: 'Retiro en el local (Bulevar Artigas 428)', shipping: 'Envío a domicilio' }
-export const PAYMENT = { cash: 'Efectivo en el local', transfer: 'Transferencia bancaria', mercadopago: 'Link de pago / Mercado Pago' }
+export const ZONE = { local: 'Paso de los Toros', interior: 'Interior del país' }
+export const deliveryText = (o) => o.delivery_method === 'shipping' ? `Envío a domicilio${o.shipping_zone ? ` (${ZONE[o.shipping_zone]})` : ''}` : DELIVERY.pickup
+export const PAYMENT = { cash: 'Efectivo al retirar', transfer: 'Transferencia bancaria', mercadopago: 'Pago online (Mercado Pago)' }
+export const PAY_STATUS = {
+  unpaid: { label: 'A pagar en el local', cls: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/40' },
+  pending: { label: 'Esperando pago', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' },
+  paid: { label: 'Pagado ✔', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
+  rejected: { label: 'Pago rechazado', cls: 'bg-red-500/15 text-red-300 border-red-500/40' },
+  expired: { label: 'Pago vencido', cls: 'bg-red-500/15 text-red-300 border-red-500/40' },
+  refunded: { label: 'Reintegrado', cls: 'bg-violet-500/15 text-violet-300 border-violet-500/40' },
+}
+export const canPayOnline = (o) => o.payment_method === 'mercadopago' && ['pending', 'rejected'].includes(o.payment_status) && o.status !== 'cancelled'
 
 export const fmtDate = (d) =>
   new Date(d).toLocaleString('es-UY', { timeZone: 'America/Montevideo', dateStyle: 'short', timeStyle: 'short' })

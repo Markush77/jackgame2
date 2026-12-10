@@ -1,132 +1,143 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
-import { money, DELIVERY, PAYMENT } from '../lib/format'
+import { money } from '../lib/format'
+import { startPayment } from '../lib/payments'
 import { orderMessage, waLink } from '../lib/whatsapp'
 import { Icon } from './Icons'
 
 function Receipt({ order, onClose }) {
-  const { settings } = useStore()
   return (
     <div className="flex flex-1 flex-col overflow-y-auto p-5">
       <div className="text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-500/15 text-3xl">✅</div>
-        <h3 className="mt-3 text-xl font-extrabold text-white">¡Pedido registrado!</h3>
+        <h3 className="mt-3 text-xl font-extrabold text-white">¡Pedido reservado!</h3>
         <p className="text-muted">Número de orden</p>
         <p className="grad-text text-4xl font-black">#{order.order_number}</p>
+        <p className="mt-2 text-sm text-muted">Te esperamos en <b className="text-white">Bulevar Artigas 428</b> para retirarlo y pagarlo en efectivo.</p>
       </div>
       <div className="card mt-5 space-y-2 p-4 text-sm">
         {order.items.map((i, k) => (
           <div key={k} className="flex justify-between gap-3"><span>{i.qty} × {i.name}{i.variant && <span className="text-muted"> ({i.variant})</span>}</span><span className="shrink-0">{money(i.unit_price * i.qty)}</span></div>
         ))}
         {order.discount > 0 && <div className="flex justify-between text-emerald-300"><span>Ahorro por ofertas</span><span>-{money(order.discount)}</span></div>}
-        <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-white"><span>Total</span><span>{money(order.total)}</span></div>
-        <p className="pt-1 text-muted">🚚 {DELIVERY[order.delivery_method]}{order.address && ` — ${order.address}`}</p>
-        <p className="text-muted">💳 {PAYMENT[order.payment_method]}</p>
+        <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-white"><span>Total a pagar</span><span>{money(order.total)}</span></div>
       </div>
-      {order.payment_method === 'transfer' && settings?.bank_info && (
-        <div className="card mt-3 p-4 text-sm"><p className="label">Datos para transferencia</p><p className="whitespace-pre-line text-white">{settings.bank_info}</p></div>
-      )}
-      {order.payment_method === 'mercadopago' && (
-        <div className="card mt-3 p-4 text-sm">
-          {settings?.mercadopago_link
-            ? <a href={settings.mercadopago_link} target="_blank" rel="noreferrer" className="btn-primary w-full">Pagar con Mercado Pago</a>
-            : <p className="text-muted">Te enviaremos el link de pago por WhatsApp.</p>}
-        </div>
-      )}
-      <a href={waLink(orderMessage(order))} target="_blank" rel="noreferrer" className="btn-wa mt-5 w-full py-3.5 text-base">
-        <Icon.WhatsApp className="h-5 w-5" /> Confirmar y enviar pedido por WhatsApp
+      <a href={waLink(orderMessage(order))} target="_blank" rel="noreferrer" className="btn-wa mt-5 w-full py-3">
+        <Icon.WhatsApp className="h-5 w-5" /> Avisar por WhatsApp (opcional)
       </a>
-      <p className="mt-2 text-center text-xs text-muted">Enviá el mensaje para que coordinemos la entrega y el pago.</p>
-      <button onClick={onClose} className="btn-ghost mt-4 w-full">Seguir comprando</button>
+      <button onClick={onClose} className="btn-ghost mt-3 w-full">Seguir comprando</button>
     </div>
   )
 }
 
 function Checkout({ onBack, onDone }) {
   const { user, cartLines, totals, settings, signIn, clearCart, loadProducts } = useStore()
-  const [f, setF] = useState({ name: '', email: '', phone: '', delivery: 'pickup', address: '', payment: 'cash', notes: '' })
+  const [f, setF] = useState({ name: '', email: '', phone: '', delivery: 'pickup', zone: 'local', address: '', payment: 'mercadopago', notes: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => {
     if (user) setF((x) => ({ ...x, name: x.name || user.user_metadata?.full_name || '', email: x.email || user.email || '' }))
   }, [user])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const cashAllowed = settings?.cash_on_pickup !== false && f.delivery === 'pickup'
+  useEffect(() => { if (!cashAllowed && f.payment === 'cash') setF((x) => ({ ...x, payment: 'mercadopago' })) }, [cashAllowed]) // eslint-disable-line
+  const shipCost = f.delivery === 'shipping' ? Number(f.zone === 'local' ? settings?.shipping_local_cost : settings?.shipping_interior_cost) || 0 : 0
+  const total = totals.total + shipCost
+  const shipLabel = (z) => { const c = Number(z === 'local' ? settings?.shipping_local_cost : settings?.shipping_interior_cost) || 0; return c > 0 ? money(c) : 'Gratis' }
 
   const submit = async (e) => {
     e.preventDefault()
     setErr('')
     if (!f.name.trim() || !f.phone.trim()) return setErr('Completá nombre y teléfono.')
+    if (f.payment === 'mercadopago' && !f.email.trim()) return setErr('Ingresá tu email para recibir el comprobante de pago.')
     if (f.delivery === 'shipping' && !f.address.trim()) return setErr('Ingresá la dirección de envío.')
     setBusy(true)
     const items = cartLines.map((l) => ({ product_id: l.product_id, qty: l.qty, variant: l.variant }))
     const { data, error } = await supabase.rpc('jg_create_order', {
       p_items: items, p_customer_name: f.name, p_customer_email: f.email, p_customer_phone: f.phone,
       p_delivery_method: f.delivery, p_address: f.delivery === 'shipping' ? f.address : null,
-      p_payment_method: f.payment, p_notes: f.notes,
+      p_payment_method: f.payment, p_notes: f.notes, p_shipping_zone: f.delivery === 'shipping' ? f.zone : null,
     })
-    setBusy(false)
-    if (error) { setErr(error.message); loadProducts(); return }
+    if (error) { setBusy(false); setErr(error.message); loadProducts(); return }
     const row = data[0]
-    const order = {
-      order_number: row.order_number, total: Number(row.total), customer_name: f.name, customer_phone: f.phone,
-      customer_email: f.email, delivery_method: f.delivery, address: f.delivery === 'shipping' ? f.address : null,
-      payment_method: f.payment, notes: f.notes, discount: totals.savings,
-      items: cartLines.map((l) => ({ name: l.product.name, variant: l.variant, qty: l.qty, unit_price: l.final })),
+    clearCart(); loadProducts()
+    if (f.payment === 'mercadopago') {
+      try { await startPayment(row.id) } // redirige a Mercado Pago
+      catch (e2) { window.location.href = `/pedido/${row.id}?error=${encodeURIComponent(e2.message)}` }
+      return
     }
-    clearCart(); loadProducts(); onDone(order)
+    setBusy(false)
+    onDone({
+      order_number: row.order_number, total: Number(row.total), customer_name: f.name, customer_phone: f.phone,
+      delivery_method: f.delivery, payment_method: f.payment, payment_status: 'unpaid', notes: f.notes, discount: totals.savings,
+      items: cartLines.map((l) => ({ name: l.product.name, variant: l.variant, qty: l.qty, unit_price: l.final })),
+    })
   }
 
-  const Opt = ({ name, value, label, sub }) => (
-    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${f[name] === value ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/40'}`}>
+  const opt = (name, value, label, sub, right) => (
+    <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${f[name] === value ? 'border-accent bg-accent/10' : 'border-line hover:border-accent/40'}`}>
       <input type="radio" className="mt-1 accent-[rgb(var(--accent))]" checked={f[name] === value} onChange={() => setF({ ...f, [name]: value })} />
-      <span><span className="block font-semibold text-white">{label}</span>{sub && <span className="text-xs text-muted">{sub}</span>}</span>
+      <span className="flex-1"><span className="block font-semibold text-white">{label}</span>{sub && <span className="text-xs text-muted">{sub}</span>}</span>
+      {right && <span className="font-semibold text-white">{right}</span>}
     </label>
   )
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+      <div className="flex-1 space-y-5 overflow-y-auto p-5">
         <button type="button" onClick={onBack} className="flex items-center gap-1 text-sm text-muted hover:text-white"><Icon.Left className="h-4 w-4" /> Volver al carrito</button>
         {!user && (
           <div className="card flex items-center gap-3 p-3 text-sm">
-            <p className="flex-1 text-muted">Ingresá con Google para autocompletar tus datos y seguir tu pedido en <b className="text-white">Mis Pedidos</b>. O seguí como invitado.</p>
+            <p className="flex-1 text-muted">Ingresá con Google para autocompletar tus datos y seguir tu compra en <b className="text-white">Mis Pedidos</b>. O seguí como invitado.</p>
             <button type="button" onClick={signIn} className="btn-ghost shrink-0 !px-3 !py-2 text-xs"><Icon.Google className="h-4 w-4" /> Google</button>
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className="label">Nombre y apellido *</label><input className="input" value={f.name} onChange={set('name')} required autoComplete="name" /></div>
-          <div><label className="label">Teléfono / WhatsApp *</label><input className="input" value={f.phone} onChange={set('phone')} required inputMode="tel" placeholder="09X XXX XXX" autoComplete="tel" /></div>
-          <div className="sm:col-span-2"><label className="label">Email</label><input className="input" type="email" value={f.email} onChange={set('email')} autoComplete="email" /></div>
+        <div>
+          <p className="mb-2 text-sm font-bold text-white">1 · Tus datos</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><label className="label">Nombre y apellido *</label><input className="input" value={f.name} onChange={set('name')} required autoComplete="name" /></div>
+            <div><label className="label">Celular *</label><input className="input" value={f.phone} onChange={set('phone')} required inputMode="tel" placeholder="09X XXX XXX" autoComplete="tel" /></div>
+            <div className="sm:col-span-2"><label className="label">Email {f.payment === 'mercadopago' && '*'}</label><input className="input" type="email" value={f.email} onChange={set('email')} required={f.payment === 'mercadopago'} autoComplete="email" /></div>
+          </div>
         </div>
         <div>
-          <p className="label">Entrega</p>
+          <p className="mb-2 text-sm font-bold text-white">2 · Entrega</p>
           <div className="grid gap-2">
-            <Opt name="delivery" value="pickup" label="Retiro en el local" sub="Bulevar Artigas 428, Paso de los Toros" />
-            <Opt name="delivery" value="shipping" label="Envío a domicilio" sub="Paso de los Toros / Interior del país (costo a coordinar)" />
+            {opt('delivery', 'pickup', 'Retiro en el local', 'Bulevar Artigas 428, Paso de los Toros', 'Gratis')}
+            {opt('delivery', 'shipping', 'Envío a domicilio', 'Paso de los Toros o interior del país')}
           </div>
-          {f.delivery === 'shipping' && <input className="input mt-2" placeholder="Dirección, ciudad y departamento" value={f.address} onChange={set('address')} required />}
-        </div>
-        <div>
-          <p className="label">Método de pago</p>
-          <div className="grid gap-2">
-            <Opt name="payment" value="cash" label="Efectivo en el local" />
-            <Opt name="payment" value="transfer" label="Transferencia bancaria" />
-            <Opt name="payment" value="mercadopago" label="Link de pago / Mercado Pago" />
-          </div>
-          {f.payment === 'transfer' && (
-            <div className="mt-2 rounded-xl border border-line bg-base/60 p-3 text-sm">
-              <p className="label">Datos bancarios</p>
-              <p className="whitespace-pre-line text-white">{settings?.bank_info || 'Te enviaremos los datos por WhatsApp al confirmar.'}</p>
+          {f.delivery === 'shipping' && (
+            <div className="mt-2 space-y-2 rounded-xl border border-line p-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {opt('zone', 'local', 'Paso de los Toros', null, shipLabel('local'))}
+                {opt('zone', 'interior', 'Interior del país', 'Agencia / DAC', shipLabel('interior'))}
+              </div>
+              <input className="input" placeholder="Dirección, ciudad y departamento" value={f.address} onChange={set('address')} required />
             </div>
           )}
         </div>
-        <div><label className="label">Notas (opcional)</label><textarea className="input min-h-[70px]" value={f.notes} onChange={set('notes')} placeholder="Horario de preferencia, aclaraciones…" /></div>
+        <div>
+          <p className="mb-2 text-sm font-bold text-white">3 · Pago</p>
+          <div className="grid gap-2">
+            {opt('payment', 'mercadopago', 'Pagar online ahora', 'Tarjetas de crédito y débito, o dinero en Mercado Pago. Pago 100% seguro.')}
+            {cashAllowed && opt('payment', 'cash', 'Efectivo al retirar', 'Reservamos tu pedido y pagás en el local')}
+          </div>
+          {f.payment === 'mercadopago' && (
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">🔒 Vas a pagar en la pantalla segura de Mercado Pago · Visa · Mastercard · OCA · Creditel · débito</p>
+          )}
+        </div>
+        <div><label className="label">Notas (opcional)</label><textarea className="input min-h-[60px]" value={f.notes} onChange={set('notes')} placeholder="Aclaraciones para la entrega…" /></div>
         {err && <p className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
       </div>
-      <div className="border-t border-line p-5">
-        <div className="mb-3 flex justify-between text-lg font-bold text-white"><span>Total</span><span>{money(totals.total)}</span></div>
-        <button disabled={busy || !cartLines.length} className="btn-primary w-full py-3.5 text-base">{busy ? 'Procesando…' : 'Confirmar pedido'}</button>
+      <div className="space-y-1 border-t border-line p-5 text-sm">
+        <div className="flex justify-between text-muted"><span>Productos</span><span>{money(totals.total)}</span></div>
+        {totals.savings > 0 && <div className="flex justify-between text-emerald-300"><span>Ahorro por ofertas</span><span>-{money(totals.savings)}</span></div>}
+        <div className="flex justify-between text-muted"><span>Envío</span><span>{f.delivery === 'pickup' ? 'Retiro gratis' : shipCost > 0 ? money(shipCost) : 'Gratis'}</span></div>
+        <div className="flex justify-between pt-1 text-xl font-extrabold text-white"><span>Total</span><span>{money(total)}</span></div>
+        <button disabled={busy || !cartLines.length} className="btn-primary mt-3 w-full py-3.5 text-base">
+          {busy ? 'Procesando…' : f.payment === 'mercadopago' ? <>🔒 Pagar {money(total)}</> : 'Reservar pedido'}
+        </button>
       </div>
     </form>
   )
