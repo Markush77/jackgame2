@@ -40,12 +40,12 @@ export default function Orders() {
         {list.map((o) => (
           <div key={o.id} className="card p-4">
             <div className="flex flex-wrap items-center gap-3">
-              <button onClick={() => setOpen(open === o.id ? null : o.id)} className="flex-1 text-left">
+              <button onClick={() => setOpen(open === o.id ? null : o.id)} className="min-w-0 flex-1 basis-64 text-left">
                 <p className="font-bold text-white">#{o.order_number} · {o.customer_name} <span className="font-normal text-muted">· {money(o.total)}</span></p>
-                <p className="text-xs text-muted">{fmtDate(o.created_at)} · {o.items.reduce((a, i) => a + i.qty, 0)} ítems · {o.delivery_method === 'pickup' ? 'Retiro' : 'Envío'} · {PAYMENT[o.payment_method]}</p>
+                <p className="text-xs text-muted">{fmtDate(o.created_at)} · {((n) => `${n} ${n === 1 ? 'ítem' : 'ítems'}`)(o.items.reduce((a, i) => a + i.qty, 0))} · {o.delivery_method === 'pickup' ? 'Retiro' : 'Envío'} · {PAYMENT[o.payment_method]}</p>
                 <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${PAY_STATUS[o.payment_status].cls}`}>{PAY_STATUS[o.payment_status].label}</span>
               </button>
-              <select value={o.status} onChange={(e) => change(o, e.target.value)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${STATUS[o.status].cls} bg-panel`}>
+              <select value={o.status} onChange={(e) => change(o, e.target.value)} aria-label={`Estado del pedido #${o.order_number}`} className={`w-full rounded-full border px-3 py-2 text-sm font-bold sm:w-auto sm:py-1.5 sm:text-xs ${STATUS[o.status].cls} bg-panel`}>
                 {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </div>

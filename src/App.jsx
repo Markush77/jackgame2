@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
@@ -18,6 +18,7 @@ const Terms = legal('Terms'), Privacy = legal('Privacy'), Returns = legal('Retur
 const Loading = () => <p className="min-h-[60vh] p-10 text-center text-muted">Cargando…</p>
 
 export default function App() {
+  const { pathname } = useLocation()
   const [query, setQuery] = useState('')
   return (
     <>
@@ -43,7 +44,7 @@ export default function App() {
       <MyOrders />
       <MyData />
       <CookieNotice />
-      <WhatsAppFloat />
+      {!pathname.startsWith('/admin') && <WhatsAppFloat />}
       <Toast />
     </>
   )
