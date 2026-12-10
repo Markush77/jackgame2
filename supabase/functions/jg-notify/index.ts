@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const FROM = Deno.env.get("NOTIFY_FROM") ?? "Jack Game 2 <onboarding@resend.dev>";
-const SITE_URL = Deno.env.get("SITE_URL") ?? "https://jackgame2.netlify.app";
+const SITE_URL = Deno.env.get("JG_SITE_URL") ?? "https://jackgame2.pages.dev";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });

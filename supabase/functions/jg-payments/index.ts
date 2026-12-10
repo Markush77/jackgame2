@@ -3,7 +3,7 @@
 // POST ?source=mp (webhook de Mercado Pago) -> actualiza el pedido consultando la API de MP
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const SITE_URL = Deno.env.get("SITE_URL") ?? "https://jackgame2.netlify.app";
+const SITE_URL = Deno.env.get("JG_SITE_URL") ?? "https://jackgame2.pages.dev";
 const MP_TOKEN = Deno.env.get("MP_ACCESS_TOKEN") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });

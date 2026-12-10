@@ -1,5 +1,5 @@
-// Lógica común del "borde" (servidor) que usan tanto Cloudflare Pages (functions/)
-// como Netlify (netlify/edge-functions/). Sin dependencias: solo fetch y strings.
+// Lógica común del "borde" (servidor) que usan Cloudflare Pages (functions/)
+// Sin dependencias: solo fetch y strings.
 //
 // Datos públicos de Supabase (la anon key es pública: ya viaja dentro de la web).
 // Si la plataforma define variables con el mismo nombre, se usan esas.

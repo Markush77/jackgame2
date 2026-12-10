@@ -1,3 +1,7 @@
+# La tienda se publica en Cloudflare Pages (https://jackgame2.pages.dev).
+# Netlify queda solo para redirigir la dirección vieja: cualquier link a
+# jackgame2.netlify.app/... lleva a la misma página en Cloudflare (301 permanente).
+
 [build]
   command = "npm run build"
   publish = "dist"
@@ -7,7 +11,6 @@
 
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
-
-# Cabeceras de caché: ver public/_headers (lo leen Netlify y Cloudflare).
+  to = "https://jackgame2.pages.dev/:splat"
+  status = 301
+  force = true
