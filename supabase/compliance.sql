@@ -38,3 +38,8 @@ alter table public.return_requests enable row level security;
 
 -- Migración "jackgame2_keep_one_owner": trigger jg_keep_one_owner en admin_users
 -- impide quitar o pasar a Empleado al último Dueño.
+
+-- Migración "jackgame2_backups": tabla jg_backups (solo Dueño), jg_backup_snapshot, jg_backup_now,
+-- jg_restore_deleted (recupera productos/categorías borrados sin pisar lo existente), cron "jg-weekly-backup" (domingos).
+-- Migración "jackgame2_cash_hold_expiry": site_settings.cash_hold_days (0 = no vencen), orders.hold_until
+-- (se fija al reservar), jg_expire_cash_holds() + cron "jg-expire-cash-holds" (cada hora).

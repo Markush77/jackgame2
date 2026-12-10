@@ -4,9 +4,28 @@ import { useStore } from '../lib/store'
 import { money, fmtDate, STATUS, PAY_STATUS, PAYMENT, deliveryText } from '../lib/format'
 import { useAllOrders } from './useOrders'
 import { Icon } from '../components/Icons'
+import { exportOrdersCSV, printReceipt, printLabel } from './orderTools'
+
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Montevideo' })
+const monthStart = () => today().slice(0, 8) + '01'
 
 export default function Orders() {
-  const { toast, loadProducts } = useStore()
+  const { toast, loadProducts, settings } = useStore()
+  const [exp, setExp] = useState(null)
+  const [busyExp, setBusyExp] = useState(false)
+  const doExport = async () => {
+    if (!exp.from || !exp.to || exp.from > exp.to) return toast('Revisá las fechas', 'err')
+    setBusyExp(true)
+    // Rango en hora de Uruguay (UTC-3)
+    const { data, error } = await supabase.from('orders').select('*')
+      .gte('created_at', `${exp.from}T00:00:00-03:00`).lte('created_at', `${exp.to}T23:59:59.999-03:00`)
+      .order('created_at', { ascending: true }).limit(10000)
+    setBusyExp(false)
+    if (error) return toast(error.message, 'err')
+    if (!data.length) return toast('No hay pedidos en esas fechas', 'err')
+    exportOrdersCSV(data, exp.from, exp.to)
+    toast(`Exportados ${data.length} pedidos`)
+  }
   const { orders, reload } = useAllOrders()
   const [filter, setFilter] = useState('active')
   const [q, setQ] = useState('')
@@ -34,7 +53,16 @@ export default function Orders() {
           <option value="active">Activos</option><option value="paid">Pagados online</option><option value="awaiting">Esperando pago</option><option value="all">Todos</option>
           {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
+        <button onClick={() => setExp(exp ? null : { from: monthStart(), to: today() })} className="btn-ghost !py-2 text-sm">Exportar a Excel</button>
       </div>
+      {exp && (
+        <div className="card mb-4 flex flex-wrap items-end gap-3 p-4 text-sm">
+          <div><label htmlFor="exp-from" className="label">Desde</label><input id="exp-from" type="date" className="input !py-2" value={exp.from} onChange={(e) => setExp({ ...exp, from: e.target.value })} /></div>
+          <div><label htmlFor="exp-to" className="label">Hasta</label><input id="exp-to" type="date" className="input !py-2" value={exp.to} onChange={(e) => setExp({ ...exp, to: e.target.value })} /></div>
+          <button onClick={doExport} disabled={busyExp} className="btn-primary !py-2">{busyExp ? 'Generando…' : 'Descargar planilla'}</button>
+          <p className="basis-full text-xs text-muted">Incluye todos los pedidos del período (también los cancelados, marcados como tales). Se abre con Excel o Google Sheets. Contiene datos de clientes: guardala en un lugar seguro.</p>
+        </div>
+      )}
       {!list.length && <p className="card p-8 text-center text-muted">No hay pedidos para mostrar.</p>}
       <div className="space-y-3">
         {list.map((o) => (
@@ -62,6 +90,11 @@ export default function Orders() {
                   <p>🚚 {deliveryText(o)}{o.address && ` — ${o.address}`}</p>
                   <p>💳 {PAYMENT[o.payment_method]} · {PAY_STATUS[o.payment_status].label}{o.mp_payment_id && <span className="text-xs"> (MP #{o.mp_payment_id})</span>}</p>
                   {o.notes && <p className="whitespace-pre-line">📝 {o.notes}</p>}
+                  {o.hold_until && o.payment_status === 'unpaid' && !['delivered', 'cancelled'].includes(o.status) && <p className="text-amber-300">⏳ La reserva vence el {fmtDate(o.hold_until)}</p>}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button onClick={() => printReceipt(o, settings)} className="btn-ghost !py-2 text-xs">🖨️ Imprimir comprobante</button>
+                    {o.delivery_method === 'shipping' && <button onClick={() => printLabel(o, settings)} className="btn-ghost !py-2 text-xs">🏷️ Imprimir etiqueta</button>}
+                  </div>
                   <a href={`https://wa.me/${phoneWa(o.customer_phone)}?text=${encodeURIComponent(`¡Hola ${o.customer_name}! Te escribimos de Jack Game 2 por tu pedido #${o.order_number}.`)}`} target="_blank" rel="noreferrer" className="btn-wa mt-2 !py-2 text-xs"><Icon.WhatsApp className="h-4 w-4" /> Escribir al cliente</a>
                 </div>
               </div>

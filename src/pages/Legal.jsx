@@ -58,6 +58,7 @@ export function Terms() {
       <ul>
         <li>El stock que mostramos es el real del local. Al confirmar el pedido, las unidades quedan reservadas a tu nombre.</li>
         <li>Si elegís pagar online, la reserva dura 40 minutos. Si el pago no se completa en ese plazo, el pedido se cancela automáticamente y no se te cobra nada.</li>
+        <li>Si reservás para pagar en efectivo al retirar y al comprar te indicamos un plazo de reserva, pasado ese plazo sin retirar el pedido se cancela automáticamente y las unidades vuelven a la venta. No se cobra nada.</li>
         <li>Si por un error excepcional no pudiéramos entregar un producto pagado, te devolvemos el 100% del dinero.</li>
       </ul>
 

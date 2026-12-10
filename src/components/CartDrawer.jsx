@@ -9,6 +9,8 @@ import { Icon } from './Icons'
 import { thumb, fallback } from '../lib/img'
 
 function Receipt({ order, onClose }) {
+  const { settings } = useStore()
+  const hold = Number(settings?.cash_hold_days) || 0
   return (
     <div className="flex flex-1 flex-col overflow-y-auto p-5">
       <div className="text-center">
@@ -17,6 +19,7 @@ function Receipt({ order, onClose }) {
         <p className="text-muted">Número de orden</p>
         <p className="grad-text text-4xl font-black">#{order.order_number}</p>
         <p className="mt-2 text-sm text-muted">Te esperamos en <b className="text-white">Bulevar Artigas 428</b> para retirarlo y pagarlo en efectivo.</p>
+        {hold > 0 && <p className="mt-1 text-sm font-semibold text-amber-300">Te lo guardamos {hold} {hold === 1 ? 'día' : 'días'}. Si no podés venir, avisanos por WhatsApp.</p>}
       </div>
       <div className="card mt-5 space-y-2 p-4 text-sm">
         {order.items.map((i, k) => (
@@ -126,7 +129,7 @@ function Checkout({ onBack, onDone }) {
           <p className="mb-2 text-sm font-bold text-white">3 · Pago</p>
           <div className="grid gap-2">
             {opt('payment', 'mercadopago', 'Pagar online ahora', 'Tarjetas de crédito y débito, o dinero en Mercado Pago. El pago lo procesa Mercado Pago.')}
-            {cashAllowed && opt('payment', 'cash', 'Efectivo al retirar', 'Reservamos tu pedido y pagás en el local')}
+            {cashAllowed && opt('payment', 'cash', 'Efectivo al retirar', `Reservamos tu pedido y pagás en el local${Number(settings?.cash_hold_days) > 0 ? `. Te lo guardamos ${settings.cash_hold_days} ${Number(settings.cash_hold_days) === 1 ? 'día' : 'días'}` : ''}`)}
           </div>
           {f.payment === 'mercadopago' && (
             <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">🔒 Vas a pagar en la pantalla segura de Mercado Pago · Visa · Mastercard · OCA · Creditel · débito</p>
