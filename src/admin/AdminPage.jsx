@@ -10,6 +10,7 @@ import Appearance from './Appearance'
 import Photos from './Photos'
 import Team from './Team'
 import Requests from './Requests'
+import Backups from './Backups'
 
 const TABS = [
   { id: 'dashboard', label: 'Resumen', owner: true, C: Dashboard },
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'appearance', label: 'Apariencia y envíos', owner: true, C: Appearance },
   { id: 'photos', label: 'Fotos del local', owner: true, C: Photos },
   { id: 'team', label: 'Equipo', owner: true, C: Team },
+  { id: 'backups', label: 'Copias de seguridad', owner: true, C: Backups },
 ]
 
 export default function AdminPage() {

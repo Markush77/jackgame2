@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase, uploadFile, storagePathFromUrl } from '../lib/supabase'
+import { supabase, uploadFile } from '../lib/supabase'
 import { useStore } from '../lib/store'
 import { money, fromPrice } from '../lib/format'
 import Modal from '../components/Modal'
@@ -142,12 +142,10 @@ export default function Products() {
     setStockDraft((d) => { const n = { ...d }; delete n[p.id]; return n })
   }
   const del = async (p) => {
-    if (!confirm(`¿Eliminar permanentemente "${p.name}"? Esta acción no se puede deshacer.`)) return
+    if (!confirm(`¿Eliminar "${p.name}"?\n\nSi es algo temporal, mejor apagá "Visible". Si lo borrás por error, se puede recuperar desde "Copias de seguridad" (si estaba en la última copia).`)) return
     const { error } = await supabase.from('products').delete().eq('id', p.id)
     if (error) return toast(error.message, 'err')
-    const paths = (p.images || []).map((u) => storagePathFromUrl(u, 'jg-products')).filter(Boolean)
-      .flatMap((x) => (x.endsWith('.jpg') ? [x, x.replace(/\.jpg$/, '.thumb.webp')] : [x]))
-    if (paths.length) await supabase.storage.from('jg-products').remove(paths)
+    // Las fotos se conservan: las usan los pedidos anteriores y permiten recuperar el producto
     toast('Producto eliminado'); loadProducts()
   }
   const list = products.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()))
