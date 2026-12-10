@@ -54,6 +54,3 @@ alter table public.return_requests enable row level security;
 --     rate-limited 300/h per IP (bucket 'track_ip', fails silently).
 -- Frontend: src/lib/track.js, admin tab src/admin/Stats.jsx.
 
--- Migration "jackgame2_banner_full": site_settings.banner_full boolean default false.
---   false = la imagen de portada va de fondo (oscurecida) con el título encima;
---   true  = se muestra el banner entero, sin texto encima, y al tocarlo va al catálogo.

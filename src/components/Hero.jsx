@@ -9,22 +9,6 @@ export default function Hero() {
   const themed = THEME_BANNER[settings?.theme]
   const title = settings?.banner_title || 'Tecnología, gaming y accesorios'
   const bg = settings?.banner_url
-  if (bg && settings?.banner_full) {
-    return (
-      <section className="relative border-b border-line/50">
-        <h1 className="sr-only">Jack Game 2 · {title}</h1>
-        <div className="mx-auto max-w-7xl px-4 py-5 md:py-8">
-          <a href="#catalogo" aria-label="Ver catálogo" className="block overflow-hidden rounded-2xl border border-line shadow-2xl shadow-accent/10 md:rounded-3xl">
-            <img src={bg} alt="Jack Game 2 · Tienda de tecnología y gaming en Paso de los Toros" fetchpriority="high" className="block h-auto w-full" />
-          </a>
-          <div className="mt-4 flex flex-wrap items-center gap-3 md:hidden">
-            <OpenBadge />
-            <a href={waLink('¡Hola Jack Game 2! Quiero hacer una consulta.')} target="_blank" rel="noreferrer" className="btn-wa text-sm"><Icon.WhatsApp className="h-4 w-4" /> WhatsApp</a>
-          </div>
-        </div>
-      </section>
-    )
-  }
   return (
     <section className="bg-grid relative overflow-hidden border-b border-line/50">
       {bg && (
