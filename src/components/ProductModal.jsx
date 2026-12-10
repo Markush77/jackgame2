@@ -8,14 +8,14 @@ import StockBadge from './StockBadge'
 import { Icon } from './Icons'
 
 export default function ProductModal() {
-  const { ui, setUi, products, categories, addToCart, inCartQty } = useStore()
+  const { ui, setUi, products, categories, addToCart, inCartQty, closeProduct, toast } = useStore()
   const p = products.find((x) => x.id === ui.product)
   const [img, setImg] = useState(0)
   const [qty, setQty] = useState(1)
   const [variant, setVariant] = useState(null)
   useEffect(() => { setImg(0); setQty(1); setVariant(p?.variants?.[0]?.name || null) }, [ui.product]) // eslint-disable-line
 
-  const close = () => setUi((u) => ({ ...u, product: null }))
+  const close = closeProduct
   if (!p) return null
   const images = p.images?.length ? p.images : []
   const hasVariants = p.variants?.length > 0
@@ -25,6 +25,11 @@ export default function ProductModal() {
   const cat = categories.find((c) => c.id === p.category_id)
 
   const add = () => { if (addToCart(p, qty, variant)) { close(); setUi((u) => ({ ...u, cart: true })) } }
+  const link = `${window.location.origin}/producto/${p.slug}`
+  const share = async () => {
+    if (navigator.share) { try { await navigator.share({ title: p.name, text: `${p.name} en Jack Game 2`, url: link }) } catch { /* cancelado */ } return }
+    try { await navigator.clipboard.writeText(link); toast('Link copiado 🔗') } catch { window.prompt('Copiá el link:', link) }
+  }
 
   return (
     <Modal open onClose={close} wide>
@@ -98,7 +103,10 @@ export default function ProductModal() {
             ) : (
               <button disabled className="btn w-full bg-zinc-700 py-3 text-base text-zinc-300">Sin stock</button>
             )}
-            <a href={waLink(`¡Hola! Quiero consultar por: ${p.name}${variant ? ` (${variant})` : ''}`)} target="_blank" rel="noreferrer" className="btn-ghost mt-2 w-full text-sm"><Icon.WhatsApp className="h-4 w-4 text-[#25D366]" /> Consultar por WhatsApp</a>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a href={waLink(`¡Hola! Quiero consultar por: ${p.name}${variant ? ` (${variant})` : ''}\n${link}`)} target="_blank" rel="noreferrer" className="btn-ghost text-sm"><Icon.WhatsApp className="h-4 w-4 text-[#25D366]" /> Consultar</a>
+              <button onClick={share} className="btn-ghost text-sm"><Icon.Share className="h-4 w-4" /> Compartir</button>
+            </div>
           </div>
         </div>
       </div>

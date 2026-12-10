@@ -5,14 +5,14 @@ import StockBadge from './StockBadge'
 import { Icon } from './Icons'
 
 export default function ProductCard({ p }) {
-  const { setUi, addToCart, categories } = useStore()
+  const { openProduct, addToCart, categories } = useStore()
   const hasVariants = p.variants?.length > 0
   const info = hasVariants ? fromPrice(p) : priceInfo(p)
   const cat = categories.find((c) => c.id === p.category_id)
-  const open = () => setUi((u) => ({ ...u, product: p.id }))
+  const open = () => openProduct(p)
   return (
     <article className="card group flex flex-col overflow-hidden transition hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10">
-      <button onClick={open} className="relative aspect-square overflow-hidden bg-base" aria-label={`Ver ${p.name}`}>
+      <a href={`/producto/${p.slug}`} onClick={(e) => { e.preventDefault(); open() }} className="relative block aspect-square overflow-hidden bg-base" aria-label={`Ver ${p.name}`}>
         {p.images?.[0] ? (
           <img src={p.images[0]} alt={p.name} loading="lazy" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${p.stock === 0 ? 'opacity-40 grayscale' : ''}`} />
         ) : <div className="grid h-full place-items-center text-muted">Sin imagen</div>}
@@ -21,7 +21,7 @@ export default function ProductCard({ p }) {
           {p.featured && <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-white">★ Destacado</span>}
         </div>
         <StockBadge stock={p.stock} className="absolute bottom-2 left-2" />
-      </button>
+      </a>
       <div className="flex flex-1 flex-col p-4">
         {cat && <p className="text-[11px] font-semibold uppercase tracking-wider text-accent2">{cat.name}</p>}
         <h3 onClick={open} className="mt-1 line-clamp-2 cursor-pointer font-semibold text-white hover:text-accent">{p.name}</h3>

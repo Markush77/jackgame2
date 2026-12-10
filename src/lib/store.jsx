@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from './supabase'
 import { priceInfo } from './format'
 
@@ -21,6 +22,8 @@ export function StoreProvider({ children }) {
     try { return JSON.parse(localStorage.getItem(CART_KEY)) || [] } catch { return [] }
   })
   const [ui, setUi] = useState({ cart: false, orders: false, product: null, toast: null })
+  const navigate = useNavigate()
+  const location = useLocation()
 
   // ---- Auth
   useEffect(() => {
@@ -122,6 +125,22 @@ export function StoreProvider({ children }) {
     count: a.count + l.qty, subtotal: a.subtotal + l.base * l.qty, savings: a.savings + l.lineSave, total: a.total + l.lineTotal,
   }), { count: 0, subtotal: 0, savings: 0, total: 0 }), [cartLines])
 
+  // ---- Producto abierto = URL /producto/:slug (links compartibles)
+  const slugMatch = matchPath('/producto/:slug', location.pathname)
+  const routeSlug = slugMatch?.params.slug || null
+  useEffect(() => {
+    if (!routeSlug) { setUi((u) => (u.product ? { ...u, product: null } : u)); return }
+    if (loading) return
+    const p = products.find((x) => x.slug === routeSlug)
+    if (p) setUi((u) => ({ ...u, product: p.id }))
+    else { navigate('/', { replace: true }); setTimeout(() => toast('Ese producto ya no está disponible', 'err'), 50) }
+  }, [routeSlug, products, loading]) // eslint-disable-line
+  const openProduct = useCallback((p) => navigate(`/producto/${p.slug}`, { state: { modal: true } }), [navigate])
+  const closeProduct = useCallback(() => {
+    if (location.state?.modal) navigate(-1)
+    else navigate('/', { replace: true })
+  }, [location.state, navigate])
+
   const signIn = useCallback(() => supabase.auth.signInWithOAuth({
     provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname },
   }), [])
@@ -131,7 +150,7 @@ export function StoreProvider({ children }) {
     session, user: session?.user || null, authReady, role, isStaff: !!role, isOwner: role === 'owner',
     settings, setSettings, categories, products, photos, loading, loadProducts, loadCategories, loadSettings, loadPhotos,
     cart, cartLines, totals, addToCart, setQty, removeItem, clearCart, inCartQty,
-    ui, setUi, toast, signIn, signOut,
+    ui, setUi, toast, signIn, signOut, openProduct, closeProduct,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
