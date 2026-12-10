@@ -18,7 +18,7 @@ export default function Appearance() {
   const upload = async (field, file) => {
     if (!file) return
     setBusy(field)
-    try { const { url } = await uploadFile('jg-site', file, field); await update({ [field]: url }, 'Imagen actualizada') }
+    try { const { url } = await uploadFile('jg-site', file, field, field === 'banner_url' ? { photo: true, max: 1920 } : {}); await update({ [field]: url }, 'Imagen actualizada') }
     catch (e) { toast(e.message, 'err') }
     setBusy('')
   }
@@ -54,7 +54,7 @@ export default function Appearance() {
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         <ImgField field="logo_url" label="Logo" hint="PNG con fondo transparente recomendado. Si no hay logo se usa el logotipo tipográfico." />
-        <ImgField field="banner_url" label="Banner promocional (portada)" hint="Imagen horizontal o cuadrada. Si no hay, se muestra un mosaico de productos." />
+        <ImgField field="banner_url" label="Fondo de la portada" hint="Foto horizontal y ancha (ideal 1920 × 800). Va detrás del título, oscurecida para que el texto se lea bien. Las 4 fotos de productos no cambian." />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); update({ banner_title: f.banner_title, banner_subtitle: f.banner_subtitle }) }} className="card space-y-4 p-5">
         <h3 className="font-bold text-white">Textos de portada</h3>

@@ -10,13 +10,13 @@ export const supabase = createClient(url, key, {
 })
 
 // photo: true -> se comprime a JPG (máx. 1200 px) y, en productos, se sube también una miniatura WebP
-export async function uploadFile(bucket, file, folder = '', { photo = false } = {}) {
+export async function uploadFile(bucket, file, folder = '', { photo = false, max = 1200 } = {}) {
   if (!file.type.startsWith('image/')) throw new Error('El archivo tiene que ser una imagen')
   const id = `${folder ? folder + '/' : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   let body = file, path = `${id}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`
   if (photo && file.type !== 'image/gif' && file.type !== 'image/svg+xml') {
     try {
-      body = await resizeImage(file, 1200)
+      body = await resizeImage(file, max)
       path = `${id}.jpg`
       if (bucket === 'jg-products') {
         let small = await resizeImage(file, 480, 'image/webp', 0.74)
