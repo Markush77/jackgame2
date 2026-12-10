@@ -13,6 +13,12 @@ export default function ProductModal() {
   const [img, setImg] = useState(0)
   const [qty, setQty] = useState(1)
   const [variant, setVariant] = useState(null)
+  useEffect(() => {
+    if (!p) return
+    const prev = document.title
+    document.title = `${p.name} | Jack Game 2`
+    return () => { document.title = prev }
+  }, [p?.id]) // eslint-disable-line
   useEffect(() => { setImg(0); setQty(1); setVariant(p?.variants?.[0]?.name || null) }, [ui.product]) // eslint-disable-line
 
   const close = closeProduct

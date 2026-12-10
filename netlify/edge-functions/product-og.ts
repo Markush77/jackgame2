@@ -14,7 +14,7 @@ export default async (req: Request, context: Context) => {
     const key = Netlify.env.get("VITE_SUPABASE_ANON_KEY");
     if (!slug || !base || !key) return res;
 
-    const api = `${base}/rest/v1/products?slug=eq.${encodeURIComponent(slug)}&active=eq.true&select=name,description,price,offer_active,offer_price,images,variants&limit=1`;
+    const api = `${base}/rest/v1/products?slug=eq.${encodeURIComponent(slug)}&active=eq.true&select=name,description,price,offer_active,offer_price,images,variants,stock&limit=1`;
     const r = await fetch(api, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
     const [p] = r.ok ? await r.json() : [];
     if (!p) return res;
@@ -45,6 +45,20 @@ export default async (req: Request, context: Context) => {
     set("name", "twitter:title", title);
     set("name", "twitter:description", desc);
     set("name", "twitter:image", image);
+    html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${esc(pageUrl)}" />`);
+    // Datos estructurados para Google (precio, stock, imágenes)
+    const avail = Number(p.stock) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+    const offer = (name: string | null, amount: number) => ({
+      "@type": "Offer", ...(name ? { name } : {}), price: amount.toFixed(2), priceCurrency: "UYU", availability: avail, url: pageUrl,
+      itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${url.origin}/#tienda` },
+    });
+    const finalOf = (v: any) => (p.offer_active && v.offer_price != null && v.offer_price !== "" ? Number(v.offer_price) : Number(v.price));
+    const ld = {
+      "@context": "https://schema.org", "@type": "Product", name: p.name, description: desc,
+      image: (p.images?.length ? p.images : ["/og-image.jpg"]).map((i: string) => (i.startsWith("http") ? i : url.origin + i)),
+      offers: variants.length ? variants.map((v: any) => offer(v.name, finalOf(v))) : offer(null, price),
+    };
+    html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n</head>`);
     // las imágenes de producto son cuadradas: quitamos el tamaño 1200x630 del OG por defecto
     html = html.replace(/<meta property="og:image:(width|height)" content="[^"]*"\s*\/?>\n?/g, "");
 
