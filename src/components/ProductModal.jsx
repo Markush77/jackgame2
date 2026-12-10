@@ -7,6 +7,7 @@ import PriceTag from './PriceTag'
 import StockBadge from './StockBadge'
 import { Icon } from './Icons'
 import { thumb, large, fallback } from '../lib/img'
+import { trackProductView } from '../lib/track'
 
 export default function ProductModal() {
   const { ui, setUi, products, categories, addToCart, inCartQty, closeProduct, toast } = useStore()
@@ -16,6 +17,7 @@ export default function ProductModal() {
   const [variant, setVariant] = useState(null)
   useEffect(() => {
     if (!p) return
+    trackProductView(p.id)
     const prev = document.title
     document.title = `${p.name} | Jack Game 2`
     return () => { document.title = prev }

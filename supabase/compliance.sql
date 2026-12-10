@@ -43,3 +43,13 @@ alter table public.return_requests enable row level security;
 -- jg_restore_deleted (recupera productos/categorías borrados sin pisar lo existente), cron "jg-weekly-backup" (domingos).
 -- Migración "jackgame2_cash_hold_expiry": site_settings.cash_hold_days (0 = no vencen), orders.hold_until
 -- (se fija al reservar), jg_expire_cash_holds() + cron "jg-expire-cash-holds" (cada hora).
+
+-- ---------------------------------------------------------------------------
+-- Migration "jackgame2_stats" (applied via Supabase MCP): cookieless stats.
+--   jg_stats_daily(day, kind, key, count)  -- daily counters only, no IPs,
+--     no cookies, no visitor ids. RLS: owners read; anon/authenticated no direct access.
+--   jg_stat_inc(kind, key)                 -- internal, day in America/Montevideo.
+--   jg_track(p_event, p_source, p_device, p_product_id, p_path)
+--     public RPC (security definer): ignores staff, whitelists values,
+--     rate-limited 300/h per IP (bucket 'track_ip', fails silently).
+-- Frontend: src/lib/track.js, admin tab src/admin/Stats.jsx.

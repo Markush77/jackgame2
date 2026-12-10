@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from './supabase'
 import { priceInfo } from './format'
+import { trackCartAdd } from './track'
 
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
@@ -89,6 +90,7 @@ export function StoreProvider({ children }) {
   const addToCart = useCallback((product, qty, variant = null) => {
     const available = product.stock - inCartQty(product.id)
     if (qty > available) { toast(available > 0 ? `Solo podés agregar ${available} más` : 'No hay más stock disponible', 'err'); return false }
+    trackCartAdd(product.id)
     setCart((c) => {
       const k = keyOf(product.id, variant)
       const ex = c.find((i) => keyOf(i.product_id, i.variant) === k)

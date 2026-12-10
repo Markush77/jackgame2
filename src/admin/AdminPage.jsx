@@ -11,9 +11,11 @@ import Photos from './Photos'
 import Team from './Team'
 import Requests from './Requests'
 import Backups from './Backups'
+import Stats from './Stats'
 
 const TABS = [
   { id: 'dashboard', label: 'Resumen', owner: true, C: Dashboard },
+  { id: 'stats', label: 'Estadísticas', owner: true, C: Stats },
   { id: 'orders', label: 'Pedidos', C: Orders },
   { id: 'products', label: 'Productos', C: Products },
   { id: 'requests', label: 'Devoluciones', C: Requests },

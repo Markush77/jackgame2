@@ -121,6 +121,8 @@ export function Privacy() {
 
       <h2>Cookies y almacenamiento</h2>
       <p>No usamos cookies de publicidad ni de seguimiento. El sitio guarda en tu navegador solo lo indispensable para funcionar: tu carrito, tu sesión si ingresás con Google y si ya viste el aviso de cookies. Podés borrarlo desde la configuración de tu navegador.</p>
+      <h2>Estadísticas de visitas</h2>
+      <p>Para saber qué productos interesan más, contamos en forma anónima y agregada las visitas, los productos vistos y agregados al carrito, el tipo de dispositivo (celular o computadora) y el sitio desde el que llegaste (por ejemplo, Instagram o Google). No usamos cookies ni identificadores para esto y no guardamos datos que permitan saber quién sos. Para evitar abusos, la dirección IP se usa de forma temporal y se borra en un plazo máximo de 2 días.</p>
 
       <h2>Tus derechos</h2>
       <p>Podés <b>acceder, rectificar, actualizar o suprimir</b> tus datos cuando quieras y sin costo:</p>

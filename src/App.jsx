@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { trackVisit } from './lib/track'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -19,6 +20,7 @@ const Loading = () => <p className="min-h-[60vh] p-10 text-center text-muted">Ca
 
 export default function App() {
   const { pathname } = useLocation()
+  useEffect(() => { trackVisit() }, [])
   const [query, setQuery] = useState('')
   return (
     <>
