@@ -24,7 +24,7 @@ export default function Appearance() {
   }
   if (!settings) return null
 
-  const ImgField = ({ field, label, hint }) => (
+  const ImgField = ({ field, label, hint, children }) => (
     <div className="card p-5">
       <p className="font-semibold text-white">{label}</p><p className="mb-3 text-xs text-muted">{hint}</p>
       <div className="flex flex-wrap items-center gap-3">
@@ -34,6 +34,7 @@ export default function Appearance() {
           {settings[field] && <button onClick={() => update({ [field]: null }, 'Imagen quitada')} className="text-xs text-red-300 hover:underline">Quitar (usar por defecto)</button>}
         </div>
       </div>
+      {children}
     </div>
   )
 
@@ -54,7 +55,20 @@ export default function Appearance() {
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         <ImgField field="logo_url" label="Logo" hint="PNG con fondo transparente recomendado. Si no hay logo se usa el logotipo tipográfico." />
-        <ImgField field="banner_url" label="Fondo de la portada" hint="Foto horizontal y ancha (ideal 1920 × 800). Va detrás del título, oscurecida para que el texto se lea bien. Las 4 fotos de productos no cambian." />
+        <ImgField field="banner_url" label="Imagen de la portada" hint="Foto horizontal y ancha (ideal 1920 × 800).">
+          {settings.banner_url && (
+            <div className="mt-4 space-y-2 text-sm">
+              <label className="flex cursor-pointer items-start gap-2">
+                <input type="radio" name="banner_mode" className="mt-1 accent-[rgb(var(--accent))]" checked={!settings.banner_full} onChange={() => update({ banner_full: false }, 'Portada: foto de fondo')} />
+                <span><b className="text-white">Foto de fondo</b><span className="block text-xs text-muted">Para fotos sin texto (el local, productos). Se oscurece y encima van el título y los botones de la web.</span></span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2">
+                <input type="radio" name="banner_mode" className="mt-1 accent-[rgb(var(--accent))]" checked={!!settings.banner_full} onChange={() => update({ banner_full: true }, 'Portada: banner completo')} />
+                <span><b className="text-white">Banner completo</b><span className="block text-xs text-muted">Para diseños que ya traen su propio texto. Se muestra entero, sin nada encima, y al tocarlo abre el catálogo.</span></span>
+              </label>
+            </div>
+          )}
+        </ImgField>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); update({ banner_title: f.banner_title, banner_subtitle: f.banner_subtitle }) }} className="card space-y-4 p-5">
         <h3 className="font-bold text-white">Textos de portada</h3>
