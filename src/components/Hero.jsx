@@ -33,7 +33,7 @@ export default function Hero() {
               <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-br from-accent/40 to-accent2/30 blur-3xl" />
               <div className="relative grid h-full grid-cols-2 gap-3">
                 {['ps5', 'gta6', 'vespa', 'parlante'].map((n, i) => (
-                  <img key={n} src={`/products/${n}.webp`} alt="" className={`h-full w-full rounded-2xl border border-line object-cover shadow-xl ${i % 2 ? 'translate-y-4' : ''}`} />
+                  <img key={n} src={`/products/${n}.jpg`} alt="" className={`h-full w-full rounded-2xl border border-line object-cover shadow-xl ${i % 2 ? 'translate-y-4' : ''}`} />
                 ))}
               </div>
             </div>
