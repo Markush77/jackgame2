@@ -1,0 +1,18 @@
+-- Jack Game 2 · Protección contra spam (migraciones "jackgame2_antispam" y "jackgame2_antispam_global", ya aplicadas)
+--
+-- jg_rate_events: registro interno (sin acceso público), se limpia a diario (cron "jg-rate-cleanup").
+-- jg_client_ip(): IP real del visitante (cabecera cf-connecting-ip).
+-- jg_rate_hit(bucket, key, max, ventana, mensaje): corta con un mensaje si se supera el límite.
+--
+-- jg_create_order (público) = límites + jg_create_order_core (lógica anterior, ya no es pública):
+--   · máx. 8 pedidos por IP por hora
+--   · efectivo: celular válido, máx. 3 reservas por IP por hora,
+--     máx. 2 reservas sin retirar por celular, tope general 15 reservas/hora
+--   · el equipo (dueño/empleado) no tiene límites
+--   (los pedidos con Mercado Pago sin pagar ya se cancelan solos a los 45 min)
+--
+-- return_requests: ya no se puede insertar directo; se usa jg_submit_request(...):
+--   · máx. 3 por IP por hora, 8 por IP por día, 3 por contacto por día, 20 en total por hora
+--
+-- En la web, además, ambos formularios tienen un campo oculto "trampa" para bots.
+-- El SQL completo está en supabase_migrations.schema_migrations.

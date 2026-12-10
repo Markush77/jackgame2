@@ -54,6 +54,7 @@ function Checkout({ onBack, onDone }) {
     if (f.payment === 'mercadopago' && !f.email.trim()) return setErr('Ingresá tu email para recibir el comprobante de pago.')
     if (f.delivery === 'shipping' && !f.address.trim()) return setErr('Ingresá la dirección de envío.')
     if (!f.accept) return setErr('Para continuar tenés que aceptar los Términos y la Política de privacidad.')
+    if (e.currentTarget.website?.value) return // bot: campo trampa completado
     setBusy(true)
     const items = cartLines.map((l) => ({ product_id: l.product_id, qty: l.qty, variant: l.variant }))
     const { data, error } = await supabase.rpc('jg_create_order', {
@@ -135,6 +136,7 @@ function Checkout({ onBack, onDone }) {
           <input type="checkbox" required checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })} className="mt-1 h-4 w-4 accent-[rgb(var(--accent))]" />
           <span className="text-muted">Leí y acepto los <Link to="/terminos" target="_blank" className="text-accent2 underline">Términos y condiciones</Link> y la <Link to="/privacidad" target="_blank" className="text-accent2 underline">Política de privacidad</Link>. Soy mayor de 18 años o compro con autorización de mi madre, padre o tutor.</span>
         </label>
+        <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
         {err && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
       </div>
       <div className="space-y-1 border-t border-line p-5 text-sm">

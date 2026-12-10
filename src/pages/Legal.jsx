@@ -176,14 +176,16 @@ export function Withdrawal() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = async (e) => {
     e.preventDefault()
+    const at = new Date().toLocaleString('es-UY', { timeZone: 'America/Montevideo' })
+    if (e.currentTarget.website?.value) return setDone({ ...f, at }) // bot: campo trampa completado
     setBusy(true)
-    const { error } = await supabase.from('return_requests').insert({
-      kind: f.kind, order_number: f.order ? Number(String(f.order).replace(/\D/g, '')) || null : null,
-      name: f.name.trim(), contact: f.contact.trim(), message: f.message.trim() || null,
+    const { error } = await supabase.rpc('jg_submit_request', {
+      p_kind: f.kind, p_order_number: f.order ? Number(String(f.order).replace(/\D/g, '')) || null : null,
+      p_name: f.name.trim(), p_contact: f.contact.trim(), p_message: f.message.trim() || null,
     })
     setBusy(false)
     if (error) return toast('No se pudo enviar: ' + error.message, 'err')
-    setDone({ ...f, at: new Date().toLocaleString('es-UY', { timeZone: 'America/Montevideo' }) })
+    setDone({ ...f, at })
   }
   const KIND = { withdrawal: 'Arrepentimiento de compra', return: 'Cambio o devolución', warranty: 'Reclamo de garantía' }
   return (
@@ -209,6 +211,7 @@ export function Withdrawal() {
           </div>
           <div><label htmlFor="rr-contact" className="label">Celular o email para responderte *</label><input id="rr-contact" className="input" required maxLength={160} value={f.contact} onChange={set('contact')} /></div>
           <div><label htmlFor="rr-msg" className="label">Detalle (opcional)</label><textarea id="rr-msg" className="input min-h-[90px]" maxLength={1500} value={f.message} onChange={set('message')} /></div>
+          <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
           <button disabled={busy} className="btn-primary w-full">{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
         </form>
       )}
