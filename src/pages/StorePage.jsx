@@ -7,7 +7,7 @@ import Gallery from '../components/Gallery'
 
 export default function StorePage({ query, setQuery }) {
   return (
-    <main>
+    <main id="contenido">
       <Hero />
       {!query && <Featured />}
       <Catalog query={query} setQuery={setQuery} />

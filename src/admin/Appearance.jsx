@@ -80,6 +80,17 @@ export default function Appearance() {
         </div>
         <button className="btn-primary">Guardar envíos y pagos</button>
       </form>
+
+      <form onSubmit={(e) => { e.preventDefault(); update({ legal_name: (f.legal_name || '').trim(), rut: (f.rut || '').trim(), contact_email: (f.contact_email || '').trim() }, 'Datos de la empresa guardados') }} className="card space-y-4 p-5">
+        <h3 className="font-bold text-white">Datos de la empresa (obligatorios por ley)</h3>
+        <p className="text-xs text-muted">Se muestran en el pie de página y en los Términos. La ley de defensa del consumidor exige identificar al vendedor.</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div><label htmlFor="lg-name" className="label">Razón social / titular</label><input id="lg-name" className="input" value={f.legal_name || ''} onChange={(e) => setF({ ...f, legal_name: e.target.value })} placeholder="Ej: Juan Pérez" /></div>
+          <div><label htmlFor="lg-rut" className="label">RUT</label><input id="lg-rut" className="input" value={f.rut || ''} onChange={(e) => setF({ ...f, rut: e.target.value })} placeholder="21 234567 0012" /></div>
+          <div><label htmlFor="lg-mail" className="label">Email de contacto</label><input id="lg-mail" type="email" className="input" value={f.contact_email || ''} onChange={(e) => setF({ ...f, contact_email: e.target.value })} /></div>
+        </div>
+        <button className="btn-primary">Guardar datos de la empresa</button>
+      </form>
     </div>
   )
 }

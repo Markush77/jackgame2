@@ -22,7 +22,7 @@ export default function Service() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[.25em] text-accent2">Servicio técnico & encargos</p>
             <h2 className="section-title mt-1">¿Buscás un equipo por encargo o necesitás servicio técnico?</h2>
-            <p className="mt-3 text-muted">Reparamos y hacemos mantenimiento de consolas, controles, PC y celulares. Y si no encontrás lo que buscás en el catálogo, ¡lo conseguimos por encargo!</p>
+            <p className="mt-3 text-muted">Reparamos y hacemos mantenimiento de consolas, controles, PC y celulares. Y si no encontrás lo que buscás en el catálogo, consultanos y lo buscamos por encargo.</p>
             <ul className="mt-5 grid grid-cols-2 gap-3 text-sm">
               {['🎮 Consolas', '🕹️ Joysticks y controles', '💻 PC y notebooks', '📱 Celulares', '🧹 Limpieza y mantenimiento', '📦 Productos por encargo'].map((t) => (
                 <li key={t} className="rounded-xl border border-line bg-base/50 px-3 py-2">{t}</li>

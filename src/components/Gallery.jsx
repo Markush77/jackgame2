@@ -18,7 +18,7 @@ export default function Gallery() {
           </button>
         ))}
       </div>
-      <Modal open={!!sel} onClose={() => setSel(null)} wide>
+      <Modal open={!!sel} onClose={() => setSel(null)} wide label="Foto del local">
         {sel && <div><img src={sel.url} alt="" className="max-h-[85vh] w-full object-contain" />{sel.caption && <p className="p-4 text-center text-muted">{sel.caption}</p>}</div>}
       </Modal>
     </section>

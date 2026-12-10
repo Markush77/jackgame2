@@ -32,7 +32,7 @@ export default function ProductModal() {
   }
 
   return (
-    <Modal open onClose={close} wide>
+    <Modal open onClose={close} wide label={p.name}>
       <div className="grid md:grid-cols-2">
         <div className="bg-base p-3 sm:p-5">
           <div className="relative aspect-square overflow-hidden rounded-xl bg-black/30">
@@ -45,11 +45,12 @@ export default function ProductModal() {
               </>
             )}
           </div>
+          <p className="mt-2 text-center text-[11px] text-muted">Imagen ilustrativa. Algunas piezas promocionales fueron creadas o retocadas con IA; el producto real puede variar en detalles de empaque.</p>
           {images.length > 1 && (
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               {images.map((src, i) => (
                 <button key={src + i} onClick={() => setImg(i)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === img ? 'border-accent' : 'border-transparent opacity-60 hover:opacity-100'}`}>
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <img src={src} alt={`${p.name}, foto ${i + 1}`} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

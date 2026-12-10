@@ -32,8 +32,8 @@ export default function Hero() {
             <div className="relative mx-auto aspect-[4/3] w-full max-w-lg">
               <div className="absolute inset-0 rounded-[2rem] bg-gradient-to-br from-accent/40 to-accent2/30 blur-3xl" />
               <div className="relative grid h-full grid-cols-2 gap-3">
-                {['ps5', 'gta6', 'vespa', 'parlante'].map((n, i) => (
-                  <img key={n} src={`/products/${n}.jpg`} alt="" className={`h-full w-full rounded-2xl border border-line object-cover shadow-xl ${i % 2 ? 'translate-y-4' : ''}`} />
+                {[['ps5', 'PlayStation 5 Slim'], ['gta6', 'Grand Theft Auto VI'], ['vespa', 'Vespa eléctrica infantil'], ['parlante', 'Parlante torre Bluetooth']].map(([n, alt], i) => (
+                  <img key={n} src={`/products/${n}.jpg`} alt={alt} className={`h-full w-full rounded-2xl border border-line object-cover shadow-xl ${i % 2 ? 'translate-y-4' : ''}`} />
                 ))}
               </div>
             </div>

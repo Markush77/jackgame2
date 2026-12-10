@@ -9,11 +9,13 @@ import Categories from './Categories'
 import Appearance from './Appearance'
 import Photos from './Photos'
 import Team from './Team'
+import Requests from './Requests'
 
 const TABS = [
   { id: 'dashboard', label: 'Resumen', owner: true, C: Dashboard },
   { id: 'orders', label: 'Pedidos', C: Orders },
   { id: 'products', label: 'Productos', C: Products },
+  { id: 'requests', label: 'Devoluciones', C: Requests },
   { id: 'categories', label: 'Categorías', owner: true, C: Categories },
   { id: 'appearance', label: 'Apariencia y envíos', owner: true, C: Appearance },
   { id: 'photos', label: 'Fotos del local', owner: true, C: Photos },

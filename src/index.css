@@ -56,7 +56,12 @@
 }
 
 html { scroll-behavior: smooth; }
-body { font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; }
+body { font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+/* Accesibilidad: foco visible al navegar con teclado */
+:focus-visible { outline: 2px solid rgb(var(--accent2)); outline-offset: 2px; border-radius: 6px; }
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; }
+.skip-link:focus { left: 8px; }
 
 @layer components {
   .card { @apply rounded-2xl border border-line/70 bg-panel/80 backdrop-blur; }

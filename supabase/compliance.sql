@@ -1,0 +1,37 @@
+-- Jack Game 2 · Cumplimiento legal (migración "jackgame2_compliance", ya aplicada)
+-- Resumen de lo aplicado en Supabase:
+--
+-- 1) site_settings: legal_name, rut, contact_email (text not null default '')
+--    -> se muestran en el pie de página y en /terminos.
+-- 2) orders.terms_accepted_at timestamptz: consentimiento comprobable por pedido.
+-- 3) jg_create_order(..., p_shipping_zone text default null, p_accept_terms boolean default false)
+--    -> rechaza el pedido si p_accept_terms no es true; límites de longitud en los datos;
+--       guarda terms_accepted_at = now().
+-- 4) Tabla return_requests (Ley 17.250, botón de arrepentimiento):
+--    kind withdrawal|return|warranty, order_number, name, contact, message,
+--    status new|in_progress|resolved|rejected.
+--    RLS: cualquiera inserta (status 'new'); solo el equipo lee/actualiza. En realtime.
+-- 5) jg_delete_my_account() (authenticated): "Borrar mis datos". Rechaza si hay pedidos
+--    en curso o si es miembro del equipo; anonimiza sus pedidos y borra auth.users.
+-- 6) banner_subtitle sin superlativos ("las mejores ofertas" -> texto descriptivo).
+--
+-- El SQL completo está guardado en supabase_migrations.schema_migrations (name = 'jackgame2_compliance').
+
+alter table public.site_settings
+  add column if not exists legal_name text not null default '',
+  add column if not exists rut text not null default '',
+  add column if not exists contact_email text not null default '';
+
+alter table public.orders add column if not exists terms_accepted_at timestamptz;
+
+create table if not exists public.return_requests (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  kind text not null check (kind in ('withdrawal','return','warranty')),
+  order_number bigint,
+  name text not null check (length(name) between 1 and 120),
+  contact text not null check (length(contact) between 3 and 160),
+  message text check (length(message) <= 1500),
+  status text not null default 'new' check (status in ('new','in_progress','resolved','rejected'))
+);
+alter table public.return_requests enable row level security;

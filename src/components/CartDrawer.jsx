@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/format'
@@ -33,7 +34,7 @@ function Receipt({ order, onClose }) {
 
 function Checkout({ onBack, onDone }) {
   const { user, cartLines, totals, settings, signIn, clearCart, loadProducts } = useStore()
-  const [f, setF] = useState({ name: '', email: '', phone: '', delivery: 'pickup', zone: 'local', address: '', payment: 'mercadopago', notes: '' })
+  const [f, setF] = useState({ name: '', email: '', phone: '', delivery: 'pickup', zone: 'local', address: '', payment: 'mercadopago', notes: '', accept: false })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -52,12 +53,14 @@ function Checkout({ onBack, onDone }) {
     if (!f.name.trim() || !f.phone.trim()) return setErr('Completá nombre y teléfono.')
     if (f.payment === 'mercadopago' && !f.email.trim()) return setErr('Ingresá tu email para recibir el comprobante de pago.')
     if (f.delivery === 'shipping' && !f.address.trim()) return setErr('Ingresá la dirección de envío.')
+    if (!f.accept) return setErr('Para continuar tenés que aceptar los Términos y la Política de privacidad.')
     setBusy(true)
     const items = cartLines.map((l) => ({ product_id: l.product_id, qty: l.qty, variant: l.variant }))
     const { data, error } = await supabase.rpc('jg_create_order', {
       p_items: items, p_customer_name: f.name, p_customer_email: f.email, p_customer_phone: f.phone,
       p_delivery_method: f.delivery, p_address: f.delivery === 'shipping' ? f.address : null,
       p_payment_method: f.payment, p_notes: f.notes, p_shipping_zone: f.delivery === 'shipping' ? f.zone : null,
+      p_accept_terms: true,
     })
     if (error) { setBusy(false); setErr(error.message); loadProducts(); return }
     const row = data[0]
@@ -96,9 +99,9 @@ function Checkout({ onBack, onDone }) {
         <div>
           <p className="mb-2 text-sm font-bold text-white">1 · Tus datos</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className="label">Nombre y apellido *</label><input className="input" value={f.name} onChange={set('name')} required autoComplete="name" /></div>
-            <div><label className="label">Celular *</label><input className="input" value={f.phone} onChange={set('phone')} required inputMode="tel" placeholder="09X XXX XXX" autoComplete="tel" /></div>
-            <div className="sm:col-span-2"><label className="label">Email {f.payment === 'mercadopago' && '*'}</label><input className="input" type="email" value={f.email} onChange={set('email')} required={f.payment === 'mercadopago'} autoComplete="email" /></div>
+            <div><label htmlFor="co-name" className="label">Nombre y apellido *</label><input id="co-name" className="input" value={f.name} onChange={set('name')} required autoComplete="name" /></div>
+            <div><label htmlFor="co-phone" className="label">Celular *</label><input id="co-phone" className="input" value={f.phone} onChange={set('phone')} required inputMode="tel" placeholder="09X XXX XXX" autoComplete="tel" /></div>
+            <div className="sm:col-span-2"><label htmlFor="co-email" className="label">Email {f.payment === 'mercadopago' && '*'}</label><input id="co-email" className="input" type="email" value={f.email} onChange={set('email')} required={f.payment === 'mercadopago'} autoComplete="email" /></div>
           </div>
         </div>
         <div>
@@ -113,28 +116,33 @@ function Checkout({ onBack, onDone }) {
                 {opt('zone', 'local', 'Paso de los Toros', null, shipLabel('local'))}
                 {opt('zone', 'interior', 'Interior del país', 'Agencia / DAC', shipLabel('interior'))}
               </div>
-              <input className="input" placeholder="Dirección, ciudad y departamento" value={f.address} onChange={set('address')} required />
+              <input className="input" aria-label="Dirección de envío" placeholder="Dirección, ciudad y departamento" value={f.address} onChange={set('address')} required />
             </div>
           )}
         </div>
         <div>
           <p className="mb-2 text-sm font-bold text-white">3 · Pago</p>
           <div className="grid gap-2">
-            {opt('payment', 'mercadopago', 'Pagar online ahora', 'Tarjetas de crédito y débito, o dinero en Mercado Pago. Pago 100% seguro.')}
+            {opt('payment', 'mercadopago', 'Pagar online ahora', 'Tarjetas de crédito y débito, o dinero en Mercado Pago. El pago lo procesa Mercado Pago.')}
             {cashAllowed && opt('payment', 'cash', 'Efectivo al retirar', 'Reservamos tu pedido y pagás en el local')}
           </div>
           {f.payment === 'mercadopago' && (
             <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">🔒 Vas a pagar en la pantalla segura de Mercado Pago · Visa · Mastercard · OCA · Creditel · débito</p>
           )}
         </div>
-        <div><label className="label">Notas (opcional)</label><textarea className="input min-h-[60px]" value={f.notes} onChange={set('notes')} placeholder="Aclaraciones para la entrega…" /></div>
-        {err && <p className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
+        <div><label htmlFor="co-notes" className="label">Notas (opcional)</label><textarea id="co-notes" maxLength={500} className="input min-h-[60px]" value={f.notes} onChange={set('notes')} placeholder="Aclaraciones para la entrega…" /></div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm">
+          <input type="checkbox" required checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })} className="mt-1 h-4 w-4 accent-[rgb(var(--accent))]" />
+          <span className="text-muted">Leí y acepto los <Link to="/terminos" target="_blank" className="text-accent2 underline">Términos y condiciones</Link> y la <Link to="/privacidad" target="_blank" className="text-accent2 underline">Política de privacidad</Link>. Soy mayor de 18 años o compro con autorización de mi madre, padre o tutor.</span>
+        </label>
+        {err && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
       </div>
       <div className="space-y-1 border-t border-line p-5 text-sm">
         <div className="flex justify-between text-muted"><span>Productos</span><span>{money(totals.total)}</span></div>
         {totals.savings > 0 && <div className="flex justify-between text-emerald-300"><span>Ahorro por ofertas</span><span>-{money(totals.savings)}</span></div>}
         <div className="flex justify-between text-muted"><span>Envío</span><span>{f.delivery === 'pickup' ? 'Retiro gratis' : shipCost > 0 ? money(shipCost) : 'Gratis'}</span></div>
         <div className="flex justify-between pt-1 text-xl font-extrabold text-white"><span>Total</span><span>{money(total)}</span></div>
+        <p className="text-xs text-muted">Precio final en pesos uruguayos, impuestos incluidos. Sin cargos extra. Tenés 5 días hábiles para arrepentirte (<Link to="/arrepentimiento" target="_blank" className="underline">ver cómo</Link>).</p>
         <button disabled={busy || !cartLines.length} className="btn-primary mt-3 w-full py-3.5 text-base">
           {busy ? 'Procesando…' : f.payment === 'mercadopago' ? <>🔒 Pagar {money(total)}</> : 'Reservar pedido'}
         </button>
@@ -149,15 +157,24 @@ export default function CartDrawer() {
   const [order, setOrder] = useState(null)
   const open = ui.cart
   const close = () => { setUi((u) => ({ ...u, cart: false })); setTimeout(() => { if (step === 'done') { setStep('cart'); setOrder(null) } }, 300) }
-  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; }, [open])
+  const closeBtn = useRef(null)
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : ''
+    if (!open) return
+    const prev = document.activeElement
+    setTimeout(() => closeBtn.current?.focus(), 50)
+    const h = (e) => e.key === 'Escape' && setUi((u) => ({ ...u, cart: false }))
+    document.addEventListener('keydown', h)
+    return () => { document.removeEventListener('keydown', h); prev?.focus?.() }
+  }, [open]) // eslint-disable-line
 
   return (
-    <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`}>
+    <div className={`fixed inset-0 z-50 transition-[visibility] duration-300 ${open ? 'visible' : 'pointer-events-none invisible'}`}>
       <div onClick={close} className={`absolute inset-0 bg-black/60 transition ${open ? 'opacity-100' : 'opacity-0'}`} />
-      <aside className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-line bg-panel shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+      <aside role="dialog" aria-modal="true" aria-label="Carrito de compras" className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-line bg-panel shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h3 className="text-lg font-bold text-white">{step === 'cart' ? `Tu carrito (${totals.count})` : step === 'checkout' ? 'Finalizar compra' : 'Comprobante'}</h3>
-          <button onClick={close} className="rounded-full p-2 hover:bg-white/10" aria-label="Cerrar"><Icon.X /></button>
+          <button ref={closeBtn} onClick={close} className="rounded-full p-2 hover:bg-white/10" aria-label="Cerrar carrito"><Icon.X /></button>
         </div>
         {step === 'done' && order ? <Receipt order={order} onClose={() => { setStep('cart'); setOrder(null); close() }} />
           : step === 'checkout' ? <Checkout onBack={() => setStep('cart')} onDone={(o) => { setOrder(o); setStep('done') }} />
@@ -170,7 +187,7 @@ export default function CartDrawer() {
                   const max = l.product.stock - others
                   return (
                     <div key={l.product_id + (l.variant || '')} className="card flex gap-3 p-3">
-                      <img src={l.product.images?.[0]} alt="" className="h-20 w-20 rounded-lg object-cover" />
+                      <img src={l.product.images?.[0]} alt={l.product.name} className="h-20 w-20 rounded-lg object-cover" />
                       <div className="flex min-w-0 flex-1 flex-col">
                         <p className="line-clamp-2 text-sm font-semibold text-white">{l.product.name}</p>
                         {l.variant && <p className="text-xs text-accent2">{l.variant}</p>}

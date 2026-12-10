@@ -25,7 +25,7 @@ function UserMenu() {
   const avatar = user.user_metadata?.avatar_url
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl border border-line bg-panel px-2 py-1.5 hover:border-accent/60">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label="Menú de usuario" className="flex items-center gap-2 rounded-xl border border-line bg-panel px-2 py-1.5 hover:border-accent/60">
         {avatar ? <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-sm font-bold">{name[0]}</span>}
         <span className="hidden max-w-[110px] truncate text-sm font-medium lg:inline">{name.split(' ')[0]}</span>
         <Icon.Chevron className="h-4 w-4 text-muted" />
@@ -38,6 +38,9 @@ function UserMenu() {
           </div>
           <button onClick={() => { setUi((u) => ({ ...u, orders: true })); setOpen(false) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5">
             <Icon.Box className="h-4 w-4" /> Mis Pedidos
+          </button>
+          <button onClick={() => { setUi((u) => ({ ...u, mydata: true })); setOpen(false) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5">
+            <Icon.Shield className="h-4 w-4" /> Mis datos y privacidad
           </button>
           {isStaff && (
             <Link to="/admin" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/5">
@@ -74,7 +77,7 @@ export default function Header({ query, setQuery }) {
         <div className="hidden md:block"><OpenBadge compact /></div>
         <div className="relative mx-auto hidden w-full max-w-md sm:block">
           <Icon.Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Buscar productos, consolas, juegos…" className="input !py-2 pl-9" type="search" />
+          <input value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Buscar productos, consolas, juegos…" aria-label="Buscar productos" className="input !py-2 pl-9" type="search" />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <UserMenu />
@@ -87,7 +90,7 @@ export default function Header({ query, setQuery }) {
       <div className="flex items-center gap-2 px-4 pb-3 sm:hidden">
         <div className="relative flex-1">
           <Icon.Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Buscar…" className="input !py-2 pl-9" type="search" />
+          <input value={query} onChange={(e) => onSearch(e.target.value)} placeholder="Buscar…" aria-label="Buscar productos" className="input !py-2 pl-9" type="search" />
         </div>
         <OpenBadge compact />
       </div>

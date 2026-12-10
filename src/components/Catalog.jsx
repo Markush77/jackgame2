@@ -38,26 +38,26 @@ export default function Catalog({ query, setQuery }) {
           <p className="text-xs font-bold uppercase tracking-[.25em] text-accent2">Tienda</p>
           <h2 className="section-title">Catálogo</h2>
         </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} className="input !w-auto !py-2 text-sm">
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar productos" className="input !w-auto !py-2 text-sm">
           <option value="default">Ordenar: recomendados</option>
           <option value="price-asc">Menor precio</option>
           <option value="price-desc">Mayor precio</option>
         </select>
       </div>
       <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button onClick={() => setCat('all')} className={`chip shrink-0 ${cat === 'all' ? 'chip-on' : ''}`}>Todos</button>
+        <button aria-pressed={cat === 'all'} onClick={() => setCat('all')} className={`chip shrink-0 ${cat === 'all' ? 'chip-on' : ''}`}>Todos</button>
         {usedCats.map((c) => (
-          <button key={c.id} onClick={() => setCat(String(c.id))} className={`chip shrink-0 ${cat === String(c.id) ? 'chip-on' : ''}`}>{c.name}</button>
+          <button key={c.id} aria-pressed={cat === String(c.id)} onClick={() => setCat(String(c.id))} className={`chip shrink-0 ${cat === String(c.id) ? 'chip-on' : ''}`}>{c.name}</button>
         ))}
       </div>
       <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
         {[['Solo ofertas', onlyOffer, setOnlyOffer], ['Solo con stock', onlyStock, setOnlyStock]].map(([l, v, s]) => (
-          <label key={l} className="flex cursor-pointer items-center gap-2 text-muted">
-            <span onClick={() => s(!v)} className={`relative h-6 w-11 rounded-full transition ${v ? 'bg-accent' : 'bg-line'}`}>
+          <button key={l} type="button" role="switch" aria-checked={v} onClick={() => s(!v)} className="flex items-center gap-2 text-muted">
+            <span aria-hidden className={`relative h-6 w-11 rounded-full transition ${v ? 'bg-accent' : 'bg-line'}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${v ? 'left-[22px]' : 'left-0.5'}`} />
             </span>
-            <span onClick={() => s(!v)}>{l}</span>
-          </label>
+            <span>{l}</span>
+          </button>
         ))}
         {query && <button onClick={() => setQuery('')} className="chip">Búsqueda: “{query}” ✕</button>}
         <span className="ml-auto text-muted">{list.length} producto{list.length !== 1 && 's'}</span>

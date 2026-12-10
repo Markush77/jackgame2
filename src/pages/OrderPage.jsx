@@ -50,7 +50,7 @@ export default function OrderPage() {
     : { icon: '🛒', title: 'Falta completar el pago', text: 'Tus productos están reservados por 40 minutos. Completá el pago para confirmar el pedido.' }
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-10">
+    <main id="contenido" className="mx-auto max-w-xl px-4 py-10">
       <div className="card p-6 text-center">
         <div className="text-5xl">{head.icon}</div>
         <h1 className="mt-3 text-2xl font-extrabold text-white">{head.title}</h1>

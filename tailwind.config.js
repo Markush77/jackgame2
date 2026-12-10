@@ -4,7 +4,7 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      fontFamily: { sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
       colors: {
         base: v('bg'), panel: v('panel'), line: v('line'),
         accent: v('accent'), accent2: v('accent2'), ink: v('ink'), muted: v('muted'),
