@@ -10,7 +10,7 @@ export default function Photos() {
     setBusy(true)
     try {
       for (const file of files) {
-        const { url, path } = await uploadFile('jg-site', file, 'local')
+        const { url, path } = await uploadFile('jg-site', file, 'local', { photo: true })
         const { error } = await supabase.from('store_photos').insert({ url, path, sort_order: photos.length })
         if (error) throw error
       }

@@ -1,3 +1,4 @@
+import { thumb, fallback } from '../lib/img'
 import { useStore } from '../lib/store'
 import { fromPrice, priceInfo } from '../lib/format'
 import PriceTag from './PriceTag'
@@ -14,7 +15,7 @@ export default function ProductCard({ p }) {
     <article className="card group flex flex-col overflow-hidden transition hover:-translate-y-1 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/10">
       <a href={`/producto/${p.slug}`} onClick={(e) => { e.preventDefault(); open() }} className="relative block aspect-square overflow-hidden bg-base" aria-label={`Ver ${p.name}`} tabIndex={-1}>
         {p.images?.[0] ? (
-          <img src={p.images[0]} alt={p.name} loading="lazy" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${p.stock === 0 ? 'opacity-40 grayscale' : ''}`} />
+          <img src={thumb(p.images[0])} onError={fallback(p.images[0])} alt={p.name} loading="lazy" decoding="async" width="480" height="480" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${p.stock === 0 ? 'opacity-40 grayscale' : ''}`} />
         ) : <div className="grid h-full place-items-center text-muted">Sin imagen</div>}
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
           {info.onOffer && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">OFERTA -{info.pct}%</span>}

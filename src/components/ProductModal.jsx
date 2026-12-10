@@ -6,6 +6,7 @@ import Modal from './Modal'
 import PriceTag from './PriceTag'
 import StockBadge from './StockBadge'
 import { Icon } from './Icons'
+import { thumb, large, fallback } from '../lib/img'
 
 export default function ProductModal() {
   const { ui, setUi, products, categories, addToCart, inCartQty, closeProduct, toast } = useStore()
@@ -42,7 +43,7 @@ export default function ProductModal() {
       <div className="grid md:grid-cols-2">
         <div className="bg-base p-3 sm:p-5">
           <div className="relative aspect-square overflow-hidden rounded-xl bg-black/30">
-            {images[img] && <img src={images[img]} alt={p.name} className="h-full w-full object-contain" />}
+            {images[img] && <img src={large(images[img])} onError={fallback(images[img])} alt={p.name} className="h-full w-full object-contain" />}
             {images.length > 1 && (
               <>
                 <button onClick={() => setImg((img - 1 + images.length) % images.length)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 hover:bg-black/90" aria-label="Foto anterior"><Icon.Left /></button>
@@ -56,7 +57,7 @@ export default function ProductModal() {
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
               {images.map((src, i) => (
                 <button key={src + i} onClick={() => setImg(i)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === img ? 'border-accent' : 'border-transparent opacity-60 hover:opacity-100'}`}>
-                  <img src={src} alt={`${p.name}, foto ${i + 1}`} className="h-full w-full object-cover" />
+                  <img src={thumb(src)} onError={fallback(src)} loading="lazy" alt={`${p.name}, foto ${i + 1}`} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

@@ -6,6 +6,7 @@ import { money } from '../lib/format'
 import { startPayment } from '../lib/payments'
 import { orderMessage, waLink } from '../lib/whatsapp'
 import { Icon } from './Icons'
+import { thumb, fallback } from '../lib/img'
 
 function Receipt({ order, onClose }) {
   return (
@@ -189,7 +190,7 @@ export default function CartDrawer() {
                   const max = l.product.stock - others
                   return (
                     <div key={l.product_id + (l.variant || '')} className="card flex gap-3 p-3">
-                      <img src={l.product.images?.[0]} alt={l.product.name} className="h-20 w-20 rounded-lg object-cover" />
+                      <img src={thumb(l.product.images?.[0])} onError={fallback(l.product.images?.[0])} alt={l.product.name} loading="lazy" className="h-20 w-20 rounded-lg object-cover" />
                       <div className="flex min-w-0 flex-1 flex-col">
                         <p className="line-clamp-2 text-sm font-semibold text-white">{l.product.name}</p>
                         {l.variant && <p className="text-xs text-accent2">{l.variant}</p>}

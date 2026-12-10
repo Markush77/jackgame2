@@ -27,7 +27,7 @@ function ProductForm({ initial, onClose }) {
     setUploading(true)
     try {
       const urls = []
-      for (const file of files) urls.push((await uploadFile('jg-products', file, 'products')).url)
+      for (const file of files) urls.push((await uploadFile('jg-products', file, 'products', { photo: true })).url)
       set('images', [...f.images, ...urls])
     } catch (e) { toast('Error al subir: ' + e.message, 'err') }
     setUploading(false)
@@ -146,6 +146,7 @@ export default function Products() {
     const { error } = await supabase.from('products').delete().eq('id', p.id)
     if (error) return toast(error.message, 'err')
     const paths = (p.images || []).map((u) => storagePathFromUrl(u, 'jg-products')).filter(Boolean)
+      .flatMap((x) => (x.endsWith('.jpg') ? [x, x.replace(/\.jpg$/, '.thumb.webp')] : [x]))
     if (paths.length) await supabase.storage.from('jg-products').remove(paths)
     toast('Producto eliminado'); loadProducts()
   }
