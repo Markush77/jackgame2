@@ -35,3 +35,6 @@ create table if not exists public.return_requests (
   status text not null default 'new' check (status in ('new','in_progress','resolved','rejected'))
 );
 alter table public.return_requests enable row level security;
+
+-- Migración "jackgame2_keep_one_owner": trigger jg_keep_one_owner en admin_users
+-- impide quitar o pasar a Empleado al último Dueño.
