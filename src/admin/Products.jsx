@@ -4,6 +4,7 @@ import { useStore } from '../lib/store'
 import { money, fromPrice } from '../lib/format'
 import Modal from '../components/Modal'
 import { Icon } from '../components/Icons'
+import { NoImage } from '../components/CategoryIcons'
 
 const EMPTY = { name: '', description: '', category_id: '', price: '', offer_active: false, offer_price: '', stock: 0, images: [], variants: [], featured: false, active: true, sort_order: 0 }
 
@@ -222,7 +223,7 @@ export default function Products() {
               const info = fromPrice(p)
               return (
                 <tr key={p.id} className={p.active ? '' : 'opacity-50'}>
-                  <td className="p-3"><div className="flex items-center gap-3"><img src={p.images?.[0]} alt="" className="h-11 w-11 rounded-lg object-cover" /><div><p className="font-semibold text-white">{p.name}</p><p className="text-xs text-muted">{categories.find((c) => c.id === p.category_id)?.name || '—'}{p.variants?.length ? ` · ${p.variants.length} versiones` : ''}</p></div></div></td>
+                  <td className="p-3"><div className="flex items-center gap-3">{p.images?.[0] ? <img src={p.images[0]} alt="" className="h-11 w-11 rounded-lg object-cover" /> : <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-base" title="Sin foto"><NoImage cat={categories.find((c) => c.id === p.category_id)} iconClass="h-5 w-5" /></div>}<div><p className="font-semibold text-white">{p.name}</p><p className="text-xs text-muted">{categories.find((c) => c.id === p.category_id)?.name || '—'}{p.variants?.length ? ` · ${p.variants.length} versiones` : ''}</p></div></div></td>
                   <td className="p-3">{info.onOffer ? <><span className="price-strike text-xs text-muted">{money(info.base)}</span> <b className="text-emerald-300">{money(info.final)}</b></> : money(info.final)}</td>
                   <td className="p-3">
                     <input type="number" min="0" value={stockDraft[p.id] ?? p.stock} onChange={(e) => setStockDraft({ ...stockDraft, [p.id]: e.target.value })} onBlur={() => saveStock(p)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

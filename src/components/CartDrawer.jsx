@@ -7,6 +7,7 @@ import { startPayment } from '../lib/payments'
 import { orderMessage, waLink } from '../lib/whatsapp'
 import { Icon } from './Icons'
 import { thumb, fallback } from '../lib/img'
+import { NoImage } from './CategoryIcons'
 
 function Receipt({ order, onClose }) {
   const { settings } = useStore()
@@ -158,7 +159,7 @@ function Checkout({ onBack, onDone }) {
 }
 
 export default function CartDrawer() {
-  const { ui, setUi, cartLines, totals, setQty, removeItem } = useStore()
+  const { ui, setUi, cartLines, totals, setQty, removeItem, categories } = useStore()
   const [step, setStep] = useState('cart')
   const [order, setOrder] = useState(null)
   const open = ui.cart
@@ -193,7 +194,7 @@ export default function CartDrawer() {
                   const max = l.product.stock - others
                   return (
                     <div key={l.product_id + (l.variant || '')} className="card flex gap-3 p-3">
-                      <img src={thumb(l.product.images?.[0])} onError={fallback(l.product.images?.[0])} alt={l.product.name} loading="lazy" className="h-20 w-20 rounded-lg object-cover" />
+                      {l.product.images?.[0] ? <img src={thumb(l.product.images[0])} onError={fallback(l.product.images[0])} alt={l.product.name} loading="lazy" className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-base"><NoImage cat={categories.find((c) => c.id === l.product.category_id)} iconClass="h-8 w-8" /></div>}
                       <div className="flex min-w-0 flex-1 flex-col">
                         <p className="line-clamp-2 text-sm font-semibold text-white">{l.product.name}</p>
                         {l.variant && <p className="text-xs text-accent2">{l.variant}</p>}

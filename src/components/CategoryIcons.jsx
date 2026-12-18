@@ -30,13 +30,22 @@ export const CATEGORY_ICONS = {
   tools: { label: 'Herramientas / repuestos', C: S(<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />) },
   gift: { label: 'Regalos', C: S(<><rect x="3" y="8" width="18" height="4.5" rx="1" /><path d="M5 12.5v8.5h14v-8.5M12 8v13M12 8C10.5 4 6.5 4.5 7.5 7c.4 1 2.5 1 4.5 1zm0 0c1.5-4 5.5-3.5 4.5-1-.4 1-2.5 1-4.5 1z" /></>) },
   sun: { label: 'Verano / ventiladores', C: S(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>) },
+  mic: { label: 'Micrófonos', C: S(<><rect x="9" y="2.5" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7" /></>) },
+  shield: { label: 'Protectores / seguridad', C: S(<><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6z" /><path d="m9 12 2 2 4-4" /></>) },
+  storage: { label: 'Memorias / pendrives', C: S(<><path d="M8 2.5h8v6H8z" /><rect x="6" y="8.5" width="12" height="13" rx="2" /><path d="M10.5 5h.01M13.5 5h.01" /></>) },
+  plug: { label: 'Electricidad / pilas', C: S(<><path d="M9 2.5v5M15 2.5v5" /><path d="M6 7.5h12v3a6 6 0 0 1-12 0z" /><path d="M12 16.5v5" /></>) },
+  scissors: { label: 'Cuidado personal', C: S(<><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.1 8.1 20 20M8.1 15.9 20 4" /></>) },
+  ball: { label: 'Deportes', C: S(<><circle cx="12" cy="12" r="9.5" /><path d="m12 7.5 4 3-1.5 4.5h-5L8 10.5zM12 7.5V2.5M16 10.5l4.5-1.5M14.5 15l3 4M9.5 15l-3 4M8 10.5 3.5 9" /></>) },
+  pencil: { label: 'Librería / oficina', C: S(<><path d="M15.5 4.5 19.5 8.5 8.5 19.5H4.5v-4z" /><path d="m13.5 6.5 4 4" /></>) },
+  cup: { label: 'Cocina / botellas', C: S(<><path d="M4.5 8h12v6.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z" /><path d="M16.5 10h1.5a2.5 2.5 0 0 1 0 5h-1.5M8 2.5v2.5M12 2.5v2.5" /></>) },
+  case: { label: 'Fundas', C: S(<><rect x="6" y="2.5" width="12" height="19" rx="3" /><rect x="8.5" y="5" width="3.5" height="4.5" rx="1" /></>) },
   box: { label: 'Otros', C: S(<><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></>) },
 }
 
 // Ícono por defecto según el nombre, para categorías nuevas sin ícono elegido
 const GUESS = [
   [/consol|ps5|playstation|xbox|nintendo/, 'console'], [/retro|arcade|family/, 'retro'], [/gam|juego|joystick/, 'gamepad'],
-  [/celu|phone|movil|móvil/, 'phone'], [/tablet|ipad/, 'tablet'], [/auricul|audio|sonido/, 'headphones'], [/parlant/, 'speaker'],
+  [/funda/, 'case'], [/vidrio|protector|segur/, 'shield'], [/micr[oó]f/, 'mic'], [/almacen|memoria|pendrive/, 'storage'], [/electric|pila/, 'plug'], [/cuidado|pelo|belleza/, 'scissors'], [/deport|aire libre|camping/, 'ball'], [/librer|oficina/, 'pencil'], [/cocina|botella/, 'cup'], [/celu|phone|movil|móvil|tel[eé]fono/, 'phone'], [/tablet|ipad/, 'tablet'], [/auricul|audio|sonido/, 'headphones'], [/parlant/, 'speaker'],
   [/mouse|perif/, 'mouse'], [/teclad/, 'keyboard'], [/notebook|laptop/, 'laptop'], [/monitor|pc|comput/, 'monitor'],
   [/tele|tv|smart tv/, 'tv'], [/reloj|watch/, 'watch'], [/camar|cámar/, 'camera'], [/cable|cargad/, 'cable'],
   [/bater|power|energ/, 'battery'], [/red|wifi|router|internet/, 'wifi'], [/impres/, 'printer'], [/jugue|niñ|infantil/, 'toy'],
@@ -48,4 +57,14 @@ export function categoryIcon(c) {
   const n = (c?.name || '').toLowerCase()
   const hit = GUESS.find(([re]) => re.test(n))
   return CATEGORY_ICONS[hit ? hit[1] : 'box'].C
+}
+
+// Foto provisoria: ícono de la categoría (o de la principal) sobre un fondo suave, hasta que se cargue la foto real
+export function NoImage({ cat, parent, className = '', iconClass = 'h-1/3 w-1/3' }) {
+  const C = categoryIcon(cat?.icon || !parent ? cat : parent)
+  return (
+    <div className={`grid h-full w-full place-items-center bg-[radial-gradient(circle_at_50%_40%,rgb(var(--accent)/.18),transparent_70%)] text-accent/70 ${className}`} role="img" aria-label="Foto próximamente">
+      <C className={iconClass} />
+    </div>
+  )
 }

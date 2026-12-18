@@ -94,7 +94,7 @@ export function StoreProvider({ children }) {
       const id = e.new?.id ?? e.old?.id
       if (e.eventType === 'DELETE' || (e.new && !e.new.active && !roleRef.current)) {
         setCache((c) => { if (!(id in c)) return c; const n = { ...c }; delete n[id]; return n })
-      } else if (e.new) setCache((c) => ({ ...c, [id]: e.new }))
+      } else if (e.new) setCache((c) => (id in c ? { ...c, [id]: e.new } : c)) // solo actualiza lo que ya está en memoria (cargas masivas no inundan al visitante)
       clearTimeout(t); t = setTimeout(() => { setVersion((v) => v + 1); loadCounts() }, 600)
     }
     const ch = supabase.channel('public-store')

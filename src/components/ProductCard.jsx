@@ -4,6 +4,7 @@ import { fromPrice, priceInfo } from '../lib/format'
 import PriceTag from './PriceTag'
 import StockBadge from './StockBadge'
 import { Icon } from './Icons'
+import { NoImage } from './CategoryIcons'
 
 export default function ProductCard({ p }) {
   const { openProduct, addToCart, categories } = useStore()
@@ -16,7 +17,7 @@ export default function ProductCard({ p }) {
       <a href={`/producto/${p.slug}`} onClick={(e) => { e.preventDefault(); open() }} className="relative block aspect-square overflow-hidden bg-base" aria-label={`Ver ${p.name}`} tabIndex={-1}>
         {p.images?.[0] ? (
           <img src={thumb(p.images[0])} onError={fallback(p.images[0])} alt={p.name} loading="lazy" decoding="async" width="480" height="480" className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${p.stock === 0 ? 'opacity-40 grayscale' : ''}`} />
-        ) : <div className="grid h-full place-items-center text-muted">Sin imagen</div>}
+        ) : <NoImage cat={cat} parent={categories.find((c) => c.id === cat?.parent_id)} className={p.stock === 0 ? 'opacity-40' : ''} />}
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
           {info.onOffer && <span className="rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">OFERTA -{info.pct}%</span>}
           {p.featured && <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-white">★ Destacado</span>}
