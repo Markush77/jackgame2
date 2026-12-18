@@ -131,8 +131,20 @@ export function StoreProvider({ children }) {
   const toast = useCallback((msg, type = 'ok') => {
     const id = Date.now() + Math.random()
     setUi((u) => ({ ...u, toast: { msg, type, id } }))
-    setTimeout(() => setUi((u) => (u.toast?.id === id ? { ...u, toast: null } : u)), 3000)
+    setTimeout(() => setUi((u) => (u.toast?.id === id ? { ...u, toast: null } : u)), type === 'err' ? 7000 : 3000)
   }, [])
+
+  // si Google/Supabase devuelve un error al iniciar sesión, avisarlo en vez de volver en silencio
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
+    const err = q.get('error_description') || q.get('error')
+    if (!err) return
+    history.replaceState(null, '', window.location.pathname)
+    const msg = /signups? not allowed/i.test(err)
+      ? 'Esa cuenta de Google no está habilitada. Pedile al dueño que te agregue en Panel → Equipo.'
+      : 'No se pudo iniciar sesión. Probá de nuevo.'
+    setTimeout(() => toast(msg, 'err'), 300)
+  }, [toast])
 
   const addToCart = useCallback((product, qty, variant = null) => {
     const available = product.stock - inCartQty(product.id)
