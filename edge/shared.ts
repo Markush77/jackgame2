@@ -79,18 +79,24 @@ const STATIC = ["/", "/terminos", "/privacidad", "/devoluciones", "/arrepentimie
 export async function sitemapXml(origin: string, env: Env): Promise<string> {
   const { base, key } = conn(env);
   let products: { slug: string; updated_at?: string; images?: string[] }[] = [];
+  // Supabase devuelve como máximo 1000 filas por pedido: se pide de a 1000 (Google acepta hasta 50.000 por sitemap)
   try {
-    const r = await fetch(`${base}/rest/v1/products?active=eq.true&select=slug,updated_at,images&order=id`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-    });
-    if (r.ok) products = await r.json();
+    for (let off = 0; off < 45000; off += 1000) {
+      const r = await fetch(`${base}/rest/v1/products?active=eq.true&select=slug,updated_at,images&order=id&limit=1000&offset=${off}`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+      });
+      if (!r.ok) break;
+      const page = await r.json();
+      products = products.concat(page);
+      if (page.length < 1000) break;
+    }
   } catch (e) { console.error("sitemap", e); }
   const abs = (u: string) => (u.startsWith("http") ? u : origin + u);
   const urls = [
     ...STATIC.map((p) => `<url><loc>${origin}${p}</loc>${p === "/" ? "<changefreq>daily</changefreq><priority>1.0</priority>" : "<priority>0.3</priority>"}</url>`),
     ...products.map((p) =>
       `<url><loc>${origin}/producto/${encodeURIComponent(p.slug)}</loc>${p.updated_at ? `<lastmod>${p.updated_at.slice(0, 10)}</lastmod>` : ""}<priority>0.8</priority>` +
-      (p.images || []).slice(0, 5).map((i) => `<image:image><image:loc>${esc(abs(i))}</image:loc></image:image>`).join("") +
+      (products.length > 5000 ? [] : (p.images || []).slice(0, 3)).map((i) => `<image:image><image:loc>${esc(abs(i))}</image:loc></image:image>`).join("") +
       `</url>`),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join("\n")}\n</urlset>\n`;

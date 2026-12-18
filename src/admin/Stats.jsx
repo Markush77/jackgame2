@@ -88,7 +88,7 @@ function DailyBars({ days }) {
 }
 
 export default function Stats() {
-  const { products, toast } = useStore()
+  const { products, toast, fetchByIds } = useStore()
   const [range, setRange] = useState(30)
   const [stats, setStats] = useState(null)
   const [orders, setOrders] = useState([])
@@ -108,6 +108,15 @@ export default function Stats() {
     return () => { cancel = true }
   }, [range, toast])
 
+  // nombres de los más vistos (la tienda no tiene todos los productos en memoria)
+  useEffect(() => {
+    if (!stats) return
+    const views = {}
+    stats.filter((r) => r.kind === 'product_view').forEach((r) => { views[r.key] = (views[r.key] || 0) + r.count })
+    const ids = Object.entries(views).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => Number(id)).filter(Boolean)
+    fetchByIds(ids)
+  }, [stats, fetchByIds])
+
   const v = useMemo(() => {
     if (!stats) return null
     const sum = (kind) => stats.filter((r) => r.kind === kind).reduce((a, r) => a + r.count, 0)
@@ -123,7 +132,9 @@ export default function Stats() {
     const sold = {}
     orders.forEach((o) => (o.items || []).forEach((i) => { sold[i.product_id] = (sold[i.product_id] || 0) + i.qty }))
     const carts = Object.fromEntries(by('cart_add'))
-    const name = (id) => products.find((p) => String(p.id) === String(id))?.name || `Producto #${id} (borrado)`
+    const orderName = {}
+    orders.forEach((o) => (o.items || []).forEach((i) => { orderName[i.product_id] = i.name }))
+    const name = (id) => products.find((p) => String(p.id) === String(id))?.name || orderName[id] || `Producto #${id} (borrado)`
     const top = by('product_view').sort((a, b) => b[1] - a[1]).slice(0, 10)
       .map(([id, n]) => ({ key: id, label: name(id), value: n, extra: `${nf(carts[id] || 0)} al carrito · ${nf(sold[id] || 0)} ${sold[id] === 1 ? 'vendido' : 'vendidos'}` }))
     const visits = sum('visit')

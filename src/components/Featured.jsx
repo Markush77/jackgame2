@@ -1,11 +1,16 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { useStore } from '../lib/store'
 import ProductCard from './ProductCard'
 import { Icon } from './Icons'
 
 export default function Featured() {
-  const { products } = useStore()
-  const list = products.filter((p) => p.featured && p.active)
+  const { version, mergeProducts } = useStore()
+  const [list, setList] = useState([])
+  useEffect(() => {
+    supabase.from('products').select('*').eq('featured', true).eq('active', true).order('sort_order').order('id').limit(24)
+      .then(({ data }) => { setList(data || []); mergeProducts(data) })
+  }, [version, mergeProducts])
   const ref = useRef(null)
   if (!list.length) return null
   const scroll = (d) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: 'smooth' })

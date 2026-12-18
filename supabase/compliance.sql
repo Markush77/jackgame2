@@ -54,3 +54,11 @@ alter table public.return_requests enable row level security;
 --     rate-limited 300/h per IP (bucket 'track_ip', fails silently).
 -- Frontend: src/lib/track.js, admin tab src/admin/Stats.jsx.
 
+
+-- Migration "jackgame2_big_catalog" (catálogo para miles de productos):
+--   categories.parent_id (subcategorías, 1 nivel) y categories.icon (clave de CategoryIcons.jsx).
+--   products.search_text / price_from / on_offer: los calcula el trigger jg_product_derive
+--     (texto sin tildes con nombre, descripción, categoría y versiones; precio "desde"; si tiene oferta).
+--   jg_catalog(q, cat, offer, stock, sort, limit, offset): catálogo paginado (security invoker → respeta RLS).
+--   jg_category_counts(): productos activos por categoría (barra de íconos).
+--   Probado con 5.000 productos en una transacción revertida: < 40 ms por consulta, 21 KB por página.

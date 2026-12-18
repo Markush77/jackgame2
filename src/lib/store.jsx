@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { matchPath, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from './supabase'
 import { priceInfo } from './format'
@@ -14,9 +14,14 @@ export function StoreProvider({ children }) {
   const [session, setSession] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [role, setRole] = useState(null) // 'owner' | 'staff' | null
+  const roleRef = useRef(role); roleRef.current = role
   const [settings, setSettings] = useState(null)
   const [categories, setCategories] = useState([])
-  const [products, setProducts] = useState([])
+  // Productos: la tienda puede tener miles, así que solo se guardan en memoria los que se van viendo
+  // (página del catálogo, destacados, carrito, producto abierto). id -> producto
+  const [cache, setCache] = useState({})
+  const [version, setVersion] = useState(0) // sube cuando cambian productos: el catálogo se vuelve a pedir
+  const [categoryCounts, setCategoryCounts] = useState({})
   const [photos, setPhotos] = useState([])
   const [loading, setLoading] = useState(true)
   const [cart, setCart] = useState(() => {
@@ -40,10 +45,35 @@ export function StoreProvider({ children }) {
   }, [session?.user?.email])
 
   // ---- Data
-  const loadProducts = useCallback(async () => {
-    const { data } = await supabase.from('products').select('*').order('sort_order').order('id')
-    setProducts(data || [])
+  const mergeProducts = useCallback((list) => {
+    if (!list?.length) return
+    setCache((c) => { const n = { ...c }; for (const p of list) n[p.id] = p; return n })
   }, [])
+  const cacheRef = useRef(cache); cacheRef.current = cache
+  const cartRef = useRef([])
+  const fetchByIds = useCallback(async (ids) => {
+    const uniq = [...new Set(ids)].filter(Boolean)
+    if (!uniq.length) return []
+    const { data } = await supabase.from('products').select('*').in('id', uniq)
+    const found = new Set((data || []).map((p) => p.id))
+    setCache((c) => {
+      const n = { ...c }
+      for (const p of data || []) n[p.id] = p
+      for (const id of uniq) if (!found.has(id)) delete n[id] // borrado u oculto
+      return n
+    })
+    return data || []
+  }, [])
+  const loadCounts = useCallback(async () => {
+    const { data } = await supabase.rpc('jg_category_counts')
+    setCategoryCounts(Object.fromEntries((data || []).map((r) => [r.category_id, Number(r.n)])))
+  }, [])
+  // Recarga lo que hay en memoria + carrito, y avisa al catálogo/destacados que vuelvan a pedir
+  const loadProducts = useCallback(async () => {
+    await fetchByIds([...Object.keys(cacheRef.current).map(Number), ...cartRef.current.map((i) => i.product_id)])
+    setVersion((v) => v + 1)
+    loadCounts()
+  }, [fetchByIds, loadCounts])
   const loadCategories = useCallback(async () => {
     const { data } = await supabase.from('categories').select('*').order('sort_order').order('name')
     setCategories(data || [])
@@ -58,17 +88,26 @@ export function StoreProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    Promise.all([loadProducts(), loadCategories(), loadSettings(), loadPhotos()]).finally(() => setLoading(false))
+    Promise.all([loadCategories(), loadSettings(), loadPhotos(), loadCounts()]).finally(() => setLoading(false))
+    let t
+    const onProduct = (e) => {
+      const id = e.new?.id ?? e.old?.id
+      if (e.eventType === 'DELETE' || (e.new && !e.new.active && !roleRef.current)) {
+        setCache((c) => { if (!(id in c)) return c; const n = { ...c }; delete n[id]; return n })
+      } else if (e.new) setCache((c) => ({ ...c, [id]: e.new }))
+      clearTimeout(t); t = setTimeout(() => { setVersion((v) => v + 1); loadCounts() }, 600)
+    }
     const ch = supabase.channel('public-store')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, loadProducts)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, onProduct)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, loadCategories)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, loadSettings)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'store_photos' }, loadPhotos)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [loadProducts, loadCategories, loadSettings, loadPhotos])
+  }, [loadCategories, loadSettings, loadPhotos, loadCounts]) // eslint-disable-line
 
-  // reload staff-visible products (inactive ones) after role resolves
-  useEffect(() => { loadProducts() }, [role, loadProducts])
+  // al iniciar o cerrar sesión de personal cambian los productos visibles (ocultos)
+  useEffect(() => { loadProducts() }, [role]) // eslint-disable-line
 
   // ---- Theme
   useEffect(() => {
@@ -77,8 +116,16 @@ export function StoreProvider({ children }) {
 
   // ---- Cart
   useEffect(() => { localStorage.setItem(CART_KEY, JSON.stringify(cart)) }, [cart])
+  cartRef.current = cart
+  // trae los productos del carrito que todavía no están en memoria
+  const cartIds = cart.map((i) => i.product_id).join(',')
+  useEffect(() => {
+    const missing = cart.map((i) => i.product_id).filter((id) => !cacheRef.current[id])
+    if (missing.length) fetchByIds(missing)
+  }, [cartIds]) // eslint-disable-line
 
-  const productById = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products])
+  const productById = cache
+  const products = useMemo(() => Object.values(cache), [cache])
   const inCartQty = useCallback((productId) => cart.filter((c) => c.product_id === productId).reduce((a, c) => a + c.qty, 0), [cart])
 
   const toast = useCallback((msg, type = 'ok') => {
@@ -132,11 +179,16 @@ export function StoreProvider({ children }) {
   const routeSlug = slugMatch?.params.slug || null
   useEffect(() => {
     if (!routeSlug) { setUi((u) => (u.product ? { ...u, product: null } : u)); return }
-    if (loading) return
-    const p = products.find((x) => x.slug === routeSlug)
-    if (p) setUi((u) => ({ ...u, product: p.id }))
-    else { navigate('/', { replace: true }); setTimeout(() => toast('Ese producto ya no está disponible', 'err'), 50) }
-  }, [routeSlug, products, loading]) // eslint-disable-line
+    const p = Object.values(cacheRef.current).find((x) => x.slug === routeSlug)
+    if (p) { setUi((u) => ({ ...u, product: p.id })); return }
+    let off = false
+    supabase.from('products').select('*').eq('slug', routeSlug).maybeSingle().then(({ data }) => {
+      if (off) return
+      if (data) { mergeProducts([data]); setUi((u) => ({ ...u, product: data.id })) }
+      else { navigate('/', { replace: true }); setTimeout(() => toast('Ese producto ya no está disponible', 'err'), 50) }
+    })
+    return () => { off = true }
+  }, [routeSlug]) // eslint-disable-line
   const openProduct = useCallback((p) => navigate(`/producto/${p.slug}`, { state: { modal: true } }), [navigate])
   const closeProduct = useCallback(() => {
     if (location.state?.modal) navigate(-1)
@@ -150,7 +202,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     session, user: session?.user || null, authReady, role, isStaff: !!role, isOwner: role === 'owner',
-    settings, setSettings, categories, products, photos, loading, loadProducts, loadCategories, loadSettings, loadPhotos,
+    settings, setSettings, categories, products, productById, mergeProducts, fetchByIds, version, categoryCounts, photos, loading, loadProducts, loadCategories, loadSettings, loadPhotos,
     cart, cartLines, totals, addToCart, setQty, removeItem, clearCart, inCartQty,
     ui, setUi, toast, signIn, signOut, openProduct, closeProduct,
   }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase, uploadFile } from '../lib/supabase'
 import { useStore } from '../lib/store'
 import { money, fromPrice } from '../lib/format'
@@ -67,7 +67,10 @@ function ProductForm({ initial, onClose }) {
         <div className="sm:col-span-2"><label className="label">Descripción</label><textarea className="input min-h-[90px]" value={f.description} onChange={(e) => set('description', e.target.value)} /></div>
         <div><label className="label">Categoría</label>
           <select className="input" value={f.category_id} onChange={(e) => set('category_id', e.target.value)}>
-            <option value="">Sin categoría</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">Sin categoría</option>{categories.filter((c) => !c.parent_id).map((c) => [
+              <option key={c.id} value={c.id}>{c.name}</option>,
+              ...categories.filter((k) => k.parent_id === c.id).map((k) => <option key={k.id} value={k.id}>   └ {k.name}</option>),
+            ])}
           </select></div>
         <div><label className="label">Stock *</label><input type="number" min="0" className="input" value={f.stock} onChange={(e) => set('stock', e.target.value)} /></div>
         {!f.variants.length && <div><label className="label">Precio normal ($U) *</label><input type="number" min="0" step="1" className="input" required value={f.price} onChange={(e) => set('price', e.target.value)} /></div>}
@@ -125,11 +128,45 @@ function ProductForm({ initial, onClose }) {
   )
 }
 
+const PAGE = 50
+const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
 export default function Products() {
-  const { products, categories, isOwner, toast, loadProducts } = useStore()
+  const { categories, isOwner, toast, loadProducts, version, mergeProducts } = useStore()
   const [edit, setEdit] = useState(null)
   const [q, setQ] = useState('')
+  const [fcat, setFcat] = useState('')
+  const [fview, setFview] = useState('') // '' | 'hidden' | 'low' | 'out' | 'featured'
+  const [page, setPage] = useState(0)
+  const [list, setList] = useState([])
+  const [total, setTotal] = useState(0)
+  const [busy, setBusy] = useState(true)
   const [stockDraft, setStockDraft] = useState({})
+
+  useEffect(() => { setPage(0) }, [q, fcat, fview])
+  const req = useRef(0)
+  useEffect(() => {
+    const id = ++req.current
+    const t = setTimeout(async () => {
+      setBusy(true)
+      let qb = supabase.from('products').select('*', { count: 'exact' })
+      for (const w of norm(q).split(/\s+/).filter(Boolean).slice(0, 6)) qb = qb.ilike('search_text', `%${w.replace(/[%_,()]/g, '')}%`)
+      if (fcat) {
+        const ids = [Number(fcat), ...categories.filter((c) => c.parent_id === Number(fcat)).map((c) => c.id)]
+        qb = qb.in('category_id', ids)
+      }
+      if (fview === 'hidden') qb = qb.eq('active', false)
+      if (fview === 'low') qb = qb.gt('stock', 0).lte('stock', 3)
+      if (fview === 'out') qb = qb.eq('stock', 0)
+      if (fview === 'featured') qb = qb.eq('featured', true)
+      const { data, count, error } = await qb.order('sort_order').order('id').range(page * PAGE, page * PAGE + PAGE - 1)
+      if (id !== req.current) return
+      if (error) toast(error.message, 'err')
+      setList(data || []); setTotal(count || 0); setBusy(false); mergeProducts(data)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [q, fcat, fview, page, version, categories]) // eslint-disable-line
+  const pages = Math.max(1, Math.ceil(total / PAGE))
 
   const patch = async (p, data, msg) => {
     const { error } = await supabase.from('products').update(data).eq('id', p.id)
@@ -148,13 +185,32 @@ export default function Products() {
     // Las fotos se conservan: las usan los pedidos anteriores y permiten recuperar el producto
     toast('Producto eliminado'); loadProducts()
   }
-  const list = products.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()))
+  const Pager = () => pages > 1 && (
+    <div className="flex items-center justify-center gap-2 p-3 text-sm">
+      <button disabled={page === 0} onClick={() => setPage(page - 1)} className="btn-ghost !px-3 !py-1.5 disabled:opacity-40"><Icon.Left className="h-4 w-4" /></button>
+      <span className="text-muted">Página {page + 1} de {pages}</span>
+      <button disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="btn-ghost !px-3 !py-1.5 disabled:opacity-40"><Icon.Right className="h-4 w-4" /></button>
+    </div>
+  )
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto" className="input !w-auto flex-1 !py-2" />
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, descripción o categoría" className="input !w-auto min-w-[220px] flex-1 !py-2" />
         <button onClick={() => setEdit({})} className="btn-primary"><Icon.Plus className="h-4 w-4" /> Nuevo producto</button>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <select value={fcat} onChange={(e) => setFcat(e.target.value)} className="input !w-auto !py-1.5" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+          {categories.filter((c) => !c.parent_id).map((c) => [
+            <option key={c.id} value={c.id}>{c.name}</option>,
+            ...categories.filter((k) => k.parent_id === c.id).map((k) => <option key={k.id} value={k.id}>   └ {k.name}</option>),
+          ])}
+        </select>
+        {[['', 'Todos'], ['low', 'Stock bajo'], ['out', 'Sin stock'], ['hidden', 'Ocultos'], ['featured', 'Destacados']].map(([v, l]) => (
+          <button key={v} onClick={() => setFview(v)} aria-pressed={fview === v} className={`chip !py-1 ${fview === v ? 'chip-on' : ''}`}>{l}</button>
+        ))}
+        <span className="ml-auto text-muted">{busy ? 'Buscando…' : `${total.toLocaleString('es-UY')} producto${total !== 1 ? 's' : ''}`}</span>
       </div>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
@@ -184,6 +240,8 @@ export default function Products() {
             })}
           </tbody>
         </table>
+        {!busy && !list.length && <p className="p-8 text-center text-muted">No hay productos con esos filtros.</p>}
+        <Pager />
       </div>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar producto' : 'Nuevo producto'}>
         {edit && <ProductForm key={edit.id || 'new'} initial={edit} onClose={() => setEdit(null)} />}

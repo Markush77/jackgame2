@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { useStore } from '../lib/store'
 import { money } from '../lib/format'
 import { useAllOrders } from './useOrders'
@@ -6,7 +7,13 @@ import { useAllOrders } from './useOrders'
 const ymd = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Montevideo' })
 
 export default function Dashboard() {
-  const { products } = useStore()
+  const { version } = useStore()
+  const [low, setLow] = useState([])
+  const [lowTotal, setLowTotal] = useState(0)
+  useEffect(() => {
+    supabase.from('products').select('id, name, stock', { count: 'exact' }).eq('active', true).lte('stock', 3).order('stock').order('name').limit(30)
+      .then(({ data, count }) => { setLow(data || []); setLowTotal(count || 0) })
+  }, [version])
   const { orders } = useAllOrders()
   const m = useMemo(() => {
     if (!orders) return null
@@ -22,7 +29,6 @@ export default function Dashboard() {
       pending: orders.filter((o) => o.status === 'confirmed' || (o.status === 'pending' && o.payment_status !== 'pending')).length,
     }
   }, [orders])
-  const low = products.filter((p) => p.active && p.stock <= 3).sort((a, b) => a.stock - b.stock)
   if (!m) return <p className="text-muted">Cargando métricas…</p>
   const Stat = ({ t, v, s }) => <div className="card p-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted">{t}</p><p className="mt-1 text-2xl font-extrabold text-white">{v}</p>{s && <p className="text-sm text-muted">{s}</p>}</div>
   return (
@@ -40,6 +46,7 @@ export default function Dashboard() {
             {low.map((p) => <li key={p.id} className="flex justify-between py-2"><span>{p.name}</span><span className={`font-bold ${p.stock === 0 ? 'text-red-400' : 'text-amber-300'}`}>{p.stock === 0 ? 'Sin stock' : `${p.stock} u.`}</span></li>)}
           </ul>
         ) : <p className="text-sm text-muted">Todo en orden 👌</p>}
+        {lowTotal > low.length && <p className="mt-2 text-xs text-muted">Y {lowTotal - low.length} más. Para verlos todos: pestaña Productos → "Stock bajo" / "Sin stock".</p>}
       </div>
     </div>
   )
