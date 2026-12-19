@@ -23,7 +23,7 @@ async function mp(path: string, init: RequestInit = {}) {
     headers: { Authorization: `Bearer ${MP_TOKEN}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
   });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Mercado Pago ${r.status}: ${data?.message ?? JSON.stringify(data)}`);
+  if (!r.ok) throw new Error(`Mercado Pago ${r.status} ${path.split("?")[0]}: ${JSON.stringify(data).slice(0, 800)}`);
   return data;
 }
 
@@ -90,6 +90,7 @@ async function payWithCard(orderId: string, form: any, ip: string) {
     const { error: rl } = await db.rpc("jg_rate_hit", { p_bucket: bucket, p_key: key, p_max: max, p_window: "1 hour", p_msg: msg });
     if (rl) return json({ error: msg }, 429);
   }
+  console.log("pago tarjeta", JSON.stringify({ order: o.order_number, pm: form.payment_method_id, issuer: form.issuer_id, inst: form.installments, idType: form.payer?.identification?.type, tokenLen: String(form.token).length }));
   const p = await mp("/v1/payments", {
     method: "POST",
     headers: { "X-Idempotency-Key": `${o.id}-${form.token}` },
