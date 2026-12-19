@@ -5,6 +5,7 @@ import { money, fmtDate, STATUS, PAY_STATUS, PAYMENT, deliveryText, canPayOnline
 import { startPayment } from '../lib/payments'
 import { orderMessage, waLink } from '../lib/whatsapp'
 import { Icon } from '../components/Icons'
+import CardPayment, { MP_PUBLIC_KEY } from '../components/CardPayment'
 
 export default function OrderPage() {
   const { id } = useParams()
@@ -36,6 +37,8 @@ export default function OrderPage() {
     try { await startPayment(id) } catch (e) { setErr(e.message); setPaying(false) }
   }
 
+  const onCard = useCallback((r) => { if (r === 'approved') load() }, [load])
+
   if (o === undefined) return <main className="mx-auto max-w-xl px-4 py-20 text-center text-muted">Cargando pedido…</main>
   if (!o) return <main className="mx-auto max-w-xl px-4 py-20 text-center"><p className="text-muted">No encontramos este pedido.</p><Link to="/" className="btn-ghost mt-4">Volver a la tienda</Link></main>
 
@@ -61,9 +64,15 @@ export default function OrderPage() {
           <span className={`rounded-full border px-3 py-1 text-xs font-bold ${PAY_STATUS[o.payment_status].cls}`}>{PAY_STATUS[o.payment_status].label}</span>
           <span className={`rounded-full border px-3 py-1 text-xs font-bold ${STATUS[o.status].cls}`}>{STATUS[o.status].label}</span>
         </div>
-        {canPayOnline(o) && !waiting && (
+        {canPayOnline(o) && !waiting && (MP_PUBLIC_KEY ? (
+          <>
+            <p className="mt-5 text-sm font-semibold text-white">Pagá {money(o.total)} con tarjeta de crédito, débito o prepaga</p>
+            <CardPayment order={o} onResult={onCard} />
+            <button onClick={pay} disabled={paying} className="btn-ghost mt-4 w-full text-sm">{paying ? 'Abriendo Mercado Pago…' : 'O pagar con mi cuenta de Mercado Pago'}</button>
+          </>
+        ) : (
           <button onClick={pay} disabled={paying} className="btn-primary mt-5 w-full py-3.5 text-base">{paying ? 'Abriendo Mercado Pago…' : <>🔒 Pagar {money(o.total)}</>}</button>
-        )}
+        ))}
         {err && <p className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{err}</p>}
       </div>
 

@@ -9,6 +9,7 @@ import { Icon } from './Icons'
 import { thumb, fallback } from '../lib/img'
 import { NoImage } from './CategoryIcons'
 import PaymentLogos from './PaymentLogos'
+import { MP_PUBLIC_KEY } from './CardPayment'
 
 function Receipt({ order, onClose }) {
   const { settings } = useStore()
@@ -73,6 +74,8 @@ function Checkout({ onBack, onDone }) {
     const row = data[0]
     clearCart(); loadProducts()
     if (f.payment === 'mercadopago') {
+      // Con la clave pública: se paga con tarjeta en la página del pedido, sin cuenta de Mercado Pago
+      if (MP_PUBLIC_KEY) { window.location.href = `/pedido/${row.id}`; return }
       try { await startPayment(row.id) } // redirige a Mercado Pago
       catch (e2) { window.location.href = `/pedido/${row.id}?error=${encodeURIComponent(e2.message)}` }
       return
