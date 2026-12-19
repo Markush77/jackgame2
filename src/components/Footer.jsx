@@ -36,6 +36,9 @@ export default function Footer() {
       <div className="border-t border-line/60 px-4 py-4 text-center text-xs text-muted">
         <p>© {new Date().getFullYear()} {legal || 'Jack Game 2'}{rut && <> · RUT {rut}</>} · Bulevar Artigas 428, Paso de los Toros, Tacuarembó, Uruguay</p>
         <p className="mt-1">Precios en pesos uruguayos con impuestos incluidos. Imágenes ilustrativas; algunas piezas promocionales se crearon con IA. Las marcas pertenecen a sus dueños. · <Link to="/admin" className="hover:text-white">Acceso administración</Link></p>
+        <p className="mt-3 text-[11px] opacity-60">
+          Web hecha por <a href={`https://wa.me/59899256155?text=${encodeURIComponent('Hola Marcos! Vi la web de Jack Game 2 y me interesa una web.')}`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-white hover:underline">Marcos Romero</a>
+        </p>
       </div>
     </footer>
   )

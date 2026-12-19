@@ -12,7 +12,7 @@ export default function CategoryBar({ cat, setCat }) {
   }
   return (
     <nav aria-label="Categorías" className="border-b border-line/50 bg-panel/40">
-      <ul className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 py-2 sm:justify-center sm:gap-2 sm:px-4">
+      <ul className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 py-2 sm:[justify-content:safe_center] sm:gap-2 sm:px-4">
         {top.map((c) => {
           const I = categoryIcon(c)
           const on = active === c.id

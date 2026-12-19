@@ -68,3 +68,6 @@ alter table public.return_requests enable row level security;
 
 -- jackgame2_fuzzy_search: jg_phon/jg_tri (fonética + trigramas sin extensiones), tabla jg_search_words
 -- (vocabulario, RLS sin políticas: solo vía funciones), jg_fuzzy y jg_catalog tolerante a faltas de ortografía.
+
+-- QA dic-2026: políticas de orders/admin_users con (select auth.*) para rendimiento;
+-- funciones de trigger jg_keep_one_owner, jg_set_cash_hold, jg_words_trg sin EXECUTE para la API.
