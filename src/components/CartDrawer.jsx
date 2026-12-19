@@ -8,6 +8,7 @@ import { orderMessage, waLink } from '../lib/whatsapp'
 import { Icon } from './Icons'
 import { thumb, fallback } from '../lib/img'
 import { NoImage } from './CategoryIcons'
+import PaymentLogos from './PaymentLogos'
 
 function Receipt({ order, onClose }) {
   const { settings } = useStore()
@@ -133,7 +134,7 @@ function Checkout({ onBack, onDone }) {
             {cashAllowed && opt('payment', 'cash', 'Efectivo al retirar', `Reservamos tu pedido y pagás en el local${Number(settings?.cash_hold_days) > 0 ? `. Te lo guardamos ${settings.cash_hold_days} ${Number(settings.cash_hold_days) === 1 ? 'día' : 'días'}` : ''}`)}
           </div>
           {f.payment === 'mercadopago' && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">🔒 Vas a pagar en la pantalla segura de Mercado Pago · Visa · Mastercard · OCA · Creditel · débito</p>
+            <PaymentLogos />
           )}
         </div>
         <div><label htmlFor="co-notes" className="label">Notas (opcional)</label><textarea id="co-notes" maxLength={500} className="input min-h-[60px]" value={f.notes} onChange={set('notes')} placeholder="Aclaraciones para la entrega…" /></div>

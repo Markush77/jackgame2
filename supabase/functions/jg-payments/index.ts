@@ -111,6 +111,14 @@ Deno.serve(async (req) => {
     if (url.searchParams.get("source") === "mp" || url.searchParams.get("topic") || url.searchParams.get("type")) {
       return await handleWebhook(req, url);
     }
+    // Lista pública de medios de pago habilitados (logos oficiales de Mercado Pago) para mostrar en el checkout
+    if (req.method === "GET" && url.searchParams.get("action") === "methods") {
+      const all = await mp("/v1/payment_methods");
+      const list = (all as any[])
+        .filter((m) => m.status === "active" && !["ticket", "atm", "bank_transfer"].includes(m.payment_type_id))
+        .map((m) => ({ id: m.id, name: m.name, type: m.payment_type_id, thumb: m.secure_thumbnail || m.thumbnail }));
+      return new Response(JSON.stringify(list), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
+    }
     const body = await req.json().catch(() => ({}));
     if (body.action === "create" && typeof body.order_id === "string") return await createPreference(body.order_id);
     return json({ error: "Solicitud inválida" }, 400);
