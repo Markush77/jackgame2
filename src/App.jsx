@@ -12,6 +12,7 @@ import StorePage from './pages/StorePage'
 import CookieNotice from './components/CookieNotice'
 import MyData from './components/MyData'
 import OrderPage from './pages/OrderPage'
+import Watermark from './components/Watermark'
 
 const AdminPage = lazy(() => import('./admin/AdminPage'))
 const legal = (name) => lazy(() => import('./pages/Legal').then((m) => ({ default: m[name] })))
@@ -26,6 +27,7 @@ export default function App() {
     <>
       <a href="#contenido" className="skip-link btn-primary">Saltar al contenido</a>
       <ThemeEffects />
+      {!pathname.startsWith('/admin') && <Watermark />}
       <Header query={query} setQuery={setQuery} />
       <Suspense fallback={<Loading />}>
       <Routes>

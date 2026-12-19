@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import CategoryBar from '../components/CategoryBar'
 import Hero from '../components/Hero'
+import PromoSlider from '../components/PromoSlider'
 import Featured from '../components/Featured'
 import Catalog from '../components/Catalog'
 import Service from '../components/Service'
@@ -15,6 +16,7 @@ export default function StorePage({ query, setQuery }) {
   return (
     <main id="contenido">
       <CategoryBar cat={cat} setCat={setCat} />
+      {!query && <PromoSlider />}
       <Hero />
       {!query && <Featured />}
       <Catalog query={query} setQuery={setQuery} cat={cat} setCat={setCat} />

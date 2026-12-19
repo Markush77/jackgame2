@@ -62,3 +62,6 @@ alter table public.return_requests enable row level security;
 --   jg_catalog(q, cat, offer, stock, sort, limit, offset): catálogo paginado (security invoker → respeta RLS).
 --   jg_category_counts(): productos activos por categoría (barra de íconos).
 --   Probado con 5.000 productos en una transacción revertida: < 40 ms por consulta, 21 KB por página.
+
+-- jackgame2_banners_watermark: tabla promo_banners (carrusel, RLS: lectura pública de activos, escritura solo Dueño)
+-- y site_settings.bg_url / bg_opacity (foto de fondo tipo marca de agua).

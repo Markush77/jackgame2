@@ -23,6 +23,7 @@ export function StoreProvider({ children }) {
   const [version, setVersion] = useState(0) // sube cuando cambian productos: el catálogo se vuelve a pedir
   const [categoryCounts, setCategoryCounts] = useState({})
   const [photos, setPhotos] = useState([])
+  const [banners, setBanners] = useState([])
   const [loading, setLoading] = useState(true)
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem(CART_KEY)) || [] } catch { return [] }
@@ -86,9 +87,13 @@ export function StoreProvider({ children }) {
     const { data } = await supabase.from('store_photos').select('*').order('sort_order').order('id')
     setPhotos(data || [])
   }, [])
+  const loadBanners = useCallback(async () => {
+    const { data } = await supabase.from('promo_banners').select('*').order('sort_order').order('id')
+    setBanners(data || [])
+  }, [])
 
   useEffect(() => {
-    Promise.all([loadCategories(), loadSettings(), loadPhotos(), loadCounts()]).finally(() => setLoading(false))
+    Promise.all([loadCategories(), loadSettings(), loadPhotos(), loadBanners(), loadCounts()]).finally(() => setLoading(false))
     let t
     const onProduct = (e) => {
       const id = e.new?.id ?? e.old?.id
@@ -102,9 +107,10 @@ export function StoreProvider({ children }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, loadCategories)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, loadSettings)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'store_photos' }, loadPhotos)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'promo_banners' }, loadBanners)
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [loadCategories, loadSettings, loadPhotos, loadCounts]) // eslint-disable-line
+  }, [loadCategories, loadSettings, loadPhotos, loadBanners, loadCounts]) // eslint-disable-line
 
   // al iniciar o cerrar sesión de personal cambian los productos visibles (ocultos)
   useEffect(() => { loadProducts() }, [role]) // eslint-disable-line
@@ -214,7 +220,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     session, user: session?.user || null, authReady, role, isStaff: !!role, isOwner: role === 'owner',
-    settings, setSettings, categories, products, productById, mergeProducts, fetchByIds, version, categoryCounts, photos, loading, loadProducts, loadCategories, loadSettings, loadPhotos,
+    settings, setSettings, categories, products, productById, mergeProducts, fetchByIds, version, categoryCounts, photos, banners, loadBanners, loading, loadProducts, loadCategories, loadSettings, loadPhotos,
     cart, cartLines, totals, addToCart, setQty, removeItem, clearCart, inCartQty,
     ui, setUi, toast, signIn, signOut, openProduct, closeProduct,
   }
