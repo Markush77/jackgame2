@@ -65,3 +65,6 @@ alter table public.return_requests enable row level security;
 
 -- jackgame2_banners_watermark: tabla promo_banners (carrusel, RLS: lectura pública de activos, escritura solo Dueño)
 -- y site_settings.bg_url / bg_opacity (foto de fondo tipo marca de agua).
+
+-- jackgame2_fuzzy_search: jg_phon/jg_tri (fonética + trigramas sin extensiones), tabla jg_search_words
+-- (vocabulario, RLS sin políticas: solo vía funciones), jg_fuzzy y jg_catalog tolerante a faltas de ortografía.

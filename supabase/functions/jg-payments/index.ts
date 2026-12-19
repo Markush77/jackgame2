@@ -119,6 +119,11 @@ Deno.serve(async (req) => {
         .map((m) => ({ id: m.id, name: m.name, type: m.payment_type_id, thumb: m.secure_thumbnail || m.thumbnail }));
       return new Response(JSON.stringify(list), { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
     }
+    // Diagnóstico: ¿el token es de una cuenta de prueba? (no expone datos personales)
+    if (req.method === "GET" && url.searchParams.get("action") === "account") {
+      const me = await mp("/users/me");
+      return json({ test: Array.isArray(me.tags) && me.tags.includes("test_user"), site: me.site_id, tags: me.tags });
+    }
     const body = await req.json().catch(() => ({}));
     if (body.action === "create" && typeof body.order_id === "string") return await createPreference(body.order_id);
     return json({ error: "Solicitud inválida" }, 400);
